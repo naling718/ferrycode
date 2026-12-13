@@ -31,7 +31,8 @@ public class FileShareController {
         if (file.isEmpty()){
             throw new EmptyFileException();
         }
-        return new ShareResponse(fileShareService.share(Long.valueOf(jwt.getSubject()), file));
+        Long userId = jwt == null ? null :Long.valueOf(jwt.getSubject());
+        return new ShareResponse(fileShareService.share(userId, file));
     }
 
     @PostMapping("/claim/{code}")

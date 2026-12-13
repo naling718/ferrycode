@@ -160,12 +160,13 @@ public class FileShareControllerTest {
     }
 
     @Test
-    void shareWithoutLoginReturns402() throws Exception{
+    void anonymousShareReturns201() throws Exception{
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        when(fileShareService.share(isNull(), any())).thenReturn("AB3K");
 
         mockMvc.perform(multipart("/api/v1/file/share").file(file))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Login required"));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.message").value("AB3K"));
         verify(fileShareService, never()).share(any(), any());
     }
 }

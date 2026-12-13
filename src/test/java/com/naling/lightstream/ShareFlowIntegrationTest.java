@@ -39,7 +39,7 @@ public class ShareFlowIntegrationTest {
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
 
         // Share Act and Assert
-        MvcResult shared = mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
+        MvcResult shared = mockMvc.perform(multipart("/api/v1/file/share").file(file))
                 .andExpect(status().isCreated())
                 .andReturn();
         String code = JsonPath.read(shared.getResponse().getContentAsString(), "$.claimCode");
