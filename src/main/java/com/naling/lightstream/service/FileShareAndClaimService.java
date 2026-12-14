@@ -2,6 +2,8 @@ package com.naling.lightstream.service;
 
 
 import com.naling.lightstream.model.FileMetadata;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -11,16 +13,20 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 
 @Service
-public class FileShareService {
+public class FileShareAndClaimService {
     private final FileStorageService fileStorageService;
-    private final ClaimCodeService claimCodeService;
+    private final CodeService codeService;
+    private final HistoryService historyService;
     private final ObjectMapper objectMapper;
     private final long ttlMinutes;
+    private static final Logger log = LoggerFactory.getLogger(FileShareAndClaimService.class);
 
-    public FileShareService(FileStorageService fileStorageService, ClaimCodeService claimCodeService, ObjectMapper objectMapper,
+    public FileShareAndClaimService(FileStorageService fileStorageService, CodeService codeService, HistoryService historyService,
+                            ObjectMapper objectMapper,
                             @Value("${lightstream.file.ttl-minutes}") long ttlMinutes){
         this.fileStorageService = fileStorageService;
-        this.claimCodeService = claimCodeService;
+        this.codeService = codeService;
+        this.historyService = historyService;
         this.objectMapper = objectMapper;
         this.ttlMinutes = ttlMinutes;
     }
@@ -34,12 +40,15 @@ public class FileShareService {
         try {
             FileMetadata metadata = new FileMetadata(objKey, fileName, contentType, file.getSize());
             String json = objectMapper.writeValueAsString(metadata);
-            code = claimCodeService.reserve(json, Duration.ofMinutes(ttlMinutes));
+            code = codeService.reserve(json, Duration.ofMinutes(ttlMinutes));
+            if (userId != null) {
+                historyService.recordShared(userId, metadata);
+            }
             return code;
         } catch (RuntimeException e){
             // Delete the code in redis and the file in rustfs
             if (code != null){
-                claimCodeService.consume(code);
+                codeService.consume(code);
             }
             fileStorageService.delete(objKey);
             throw e;
@@ -47,11 +56,20 @@ public class FileShareService {
 
     }
 
-    public FileMetadata claim(String code){
-        String json = claimCodeService.consume(code);
+    public FileMetadata claim(Long userId, String code){
+        String json = codeService.consume(code);
         if (json == null) {
             return null;
         }
-        return objectMapper.readValue(json, FileMetadata.class);
+        FileMetadata metadata = objectMapper.readValue(json, FileMetadata.class);
+        if (userId != null){
+            try {
+                historyService.recordClaimed(userId, metadata);
+            } catch (RuntimeException e){
+                // the code is already used up: failing now would lose the file for the claimer
+                log.warn("Could not record claimed file {} for user {}", metadata.objKey(), userId, e);
+            }
+        }
+        return metadata;
     }
 }

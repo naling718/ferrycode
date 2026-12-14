@@ -2,7 +2,7 @@ package com.naling.lightstream.controller;
 
 import com.naling.lightstream.config.SecurityConfig;
 import com.naling.lightstream.model.FileMetadata;
-import com.naling.lightstream.service.FileShareService;
+import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,15 +33,15 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(FileShareController.class)
+@WebMvcTest(FileShareAndClaimController.class)
 @Import(SecurityConfig.class)
-public class FileShareControllerTest {
+public class FileShareAndClaimControllerTest {
 
     @Autowired
     private MockMvc mockMvc;  // Spring already made it → just give it to the test
 
     @MockitoBean
-    private FileShareService fileShareService; // make a fake service, and use it everywhere in Spring
+    private FileShareAndClaimService fileShareAndClaimService; // make a fake service, and use it everywhere in Spring
 
     @MockitoBean
     private FileStorageService fileStorageService;
@@ -62,14 +62,14 @@ public class FileShareControllerTest {
     void shareReturns201WithCode() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain","hello".getBytes());
-        when(fileShareService.share(any(), any())).thenReturn("AB3K");
+        when(fileShareAndClaimService.share(any(), any())).thenReturn("AB3K");
         // Act and Assert
         mockMvc.perform(
-                // Act
-                multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1")))) // a post with multipart/form-data
+                        // Act
+                        multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1")))) // a post with multipart/form-data
                 // Assert
-                        .andExpect(status().isCreated())
-                        .andExpect(jsonPath("$.claimCode").value("AB3K"));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.claimCode").value("AB3K"));
     }
 
     @Test
@@ -84,11 +84,11 @@ public class FileShareControllerTest {
     @Test
     void jsonBodyReturns400() throws Exception{
         mockMvc.perform(post("/api/v1/file/share").with(jwt().jwt(token -> token.subject("1")))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"test\":\"hello\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"test\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Request must be multipart/form-data with a 'file' part"));
-        verify(fileShareService, never()).share(any(), any()); //never() proves the service was not called
+        verify(fileShareAndClaimService, never()).share(any(), any()); //never() proves the service was not called
     }
 
     @Test
@@ -96,14 +96,14 @@ public class FileShareControllerTest {
         MockMultipartFile file = new MockMultipartFile("document", "empty.txt", "text/plain", "hello".getBytes());
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isBadRequest());
-        verify(fileShareService, never()).share(any(), any());
+        verify(fileShareAndClaimService, never()).share(any(), any());
     }
 
     @Test
     void tooLargeFileReturns413() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "x".getBytes());
-        when(fileShareService.share(any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
+        when(fileShareAndClaimService.share(any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
         // Act and Assert
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isContentTooLarge())
@@ -113,7 +113,7 @@ public class FileShareControllerTest {
     @Test
     void redisDownOnShareReturns503() throws Exception{
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
-        when(fileShareService.share(any(), any())).thenThrow(new QueryTimeoutException("timeout"));
+        when(fileShareAndClaimService.share(any(), any())).thenThrow(new QueryTimeoutException("timeout"));
 
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isServiceUnavailable());
@@ -122,7 +122,7 @@ public class FileShareControllerTest {
     @Test
     void claimStreamFileAndKeepsIt() throws Exception{
         // Arrange
-        when(fileShareService.claim("AB3K"))
+        when(fileShareAndClaimService.claim(null, "AB3K"))
                 .thenReturn(new FileMetadata("obj-1", "hello.txt","text/plain", 5));
         when(fileStorageService.download("obj-1"))
                 .thenReturn(new ResponseInputStream<>(GetObjectResponse.builder().build(), // 	Empty S3 response details (normally the size, type, ETag…). Not needed here, so it's empty
@@ -141,7 +141,7 @@ public class FileShareControllerTest {
 
     @Test
     void unknownCodeReturns404() throws Exception{
-        when(fileShareService.claim("ZZZZ")).thenReturn(null);
+        when(fileShareAndClaimService.claim(null, "ZZZZ")).thenReturn(null);
 
         mockMvc.perform(post("/api/v1/file/claim/ZZZZ"))
                 .andExpect(status().isNotFound())
@@ -156,17 +156,38 @@ public class FileShareControllerTest {
         mockMvc.perform(post("/api/v1/file/claim/AB3K"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.message").value("Too many requests"));
-        verify(fileShareService, never()).claim(anyString());
+        verify(fileShareAndClaimService, never()).claim(any(), anyString());
     }
 
     @Test
     void anonymousShareReturns201() throws Exception{
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
-        when(fileShareService.share(isNull(), any())).thenReturn("AB3K");
+        when(fileShareAndClaimService.share(isNull(), any())).thenReturn("AB3K");
 
         mockMvc.perform(multipart("/api/v1/file/share").file(file))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("AB3K"));
-        verify(fileShareService, never()).share(any(), any());
+                .andExpect(jsonPath("$.claimCode").value("AB3K"));
+        verify(fileShareAndClaimService).share(isNull(), any());
+    }
+
+    @Test
+    void claimWithAuth() throws Exception{
+        // Arrange
+        when(fileShareAndClaimService.claim(1L, "AB3K"))
+                .thenReturn(new FileMetadata("obj-1", "hello.txt","text/plain", 5));
+        when(fileStorageService.download("obj-1"))
+                .thenReturn(new ResponseInputStream<>(GetObjectResponse.builder().build(), // 	Empty S3 response details (normally the size, type, ETag…). Not needed here, so it's empty
+                        AbortableInputStream.create(new ByteArrayInputStream("hello".getBytes()))));// Wraps it in the SDK's stream type
+        // Act
+        MvcResult result = mockMvc.perform(post("/api/v1/file/claim/AB3K").with(jwt().jwt(token -> token.subject("1"))))
+                .andExpect(request().asyncStarted()) // checks that the response really is asynchronous
+                .andReturn(); // returns a StreamingResponseBody
+        mockMvc.perform(asyncDispatch(result)) //  lets the streaming finish, then the checks look at the complete response
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("filename=\"hello.txt\"")))
+                .andExpect(content().contentType("text/plain"))
+                .andExpect(content().string("hello"));
+        verify(fileStorageService, never()).delete("obj-1");
+        verify(fileShareAndClaimService).claim(1L, "AB3K");
     }
 }

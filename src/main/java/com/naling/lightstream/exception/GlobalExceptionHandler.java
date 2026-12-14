@@ -94,4 +94,10 @@ public class GlobalExceptionHandler {
         ApiError body = new ApiError(401, "Unauthorized", ex.getMessage());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
+
+    @ExceptionHandler(HistoryItemNotFoundException.class)
+    public ResponseEntity<ApiError> handleHistoryItemNotFound(HistoryItemNotFoundException ex) {
+        ApiError body = new ApiError(404, "Not Found", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
 }

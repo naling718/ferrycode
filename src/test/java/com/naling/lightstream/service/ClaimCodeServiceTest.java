@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class ClaimCodeServiceTest {
-    private ClaimCodeService service;
+    private CodeService service;
 
     @Mock
     // A fake service, only return 0, null, false, or an empty collection
@@ -31,7 +31,7 @@ public class ClaimCodeServiceTest {
 
     @BeforeEach
     void setUp(){
-        service = new ClaimCodeService(redisTemplate);
+        service = new CodeService(redisTemplate);
     }
 
     @Test

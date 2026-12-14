@@ -4,7 +4,7 @@ import com.naling.lightstream.exception.ClaimNotFoundException;
 import com.naling.lightstream.exception.EmptyFileException;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.dto.ShareResponse;
-import com.naling.lightstream.service.FileShareService;
+import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,12 +16,12 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 
 @RestController
 @RequestMapping("/api/v1/file")
-public class FileShareController {
-    private final FileShareService fileShareService;
+public class FileShareAndClaimController {
+    private final FileShareAndClaimService fileShareAndClaimService;
     private final FileStorageService fileStorageService;
 
-    public FileShareController(FileShareService fileShareService, FileStorageService fileStorageService){
-        this.fileShareService = fileShareService;
+    public FileShareAndClaimController(FileShareAndClaimService fileShareAndClaimService, FileStorageService fileStorageService){
+        this.fileShareAndClaimService = fileShareAndClaimService;
         this.fileStorageService = fileStorageService;
     }
 
@@ -32,12 +32,13 @@ public class FileShareController {
             throw new EmptyFileException();
         }
         Long userId = jwt == null ? null :Long.valueOf(jwt.getSubject());
-        return new ShareResponse(fileShareService.share(userId, file));
+        return new ShareResponse(fileShareAndClaimService.share(userId, file));
     }
 
     @PostMapping("/claim/{code}")
-    public ResponseEntity<StreamingResponseBody> claim(@PathVariable String code) {
-        FileMetadata metadata = fileShareService.claim(code);
+    public ResponseEntity<StreamingResponseBody> claim(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
+        Long userId = jwt == null ? null : Long.valueOf(jwt.getSubject());
+        FileMetadata metadata = fileShareAndClaimService.claim(userId, code);
         if(metadata == null){
             throw new ClaimNotFoundException(code);
         }

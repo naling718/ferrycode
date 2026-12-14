@@ -9,7 +9,7 @@ import java.time.Duration;
 import java.util.List;
 
 @Service
-public class ClaimCodeService {
+public class CodeService {
     private final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private final String KEY_PREFIX = "file:";
     private final int CODE_LENGTH = 4;
@@ -25,7 +25,7 @@ public class ClaimCodeService {
             return 0
             """, Long.class);
 
-    public ClaimCodeService(StringRedisTemplate redisTemplate){
+    public CodeService(StringRedisTemplate redisTemplate){
         this.redisTemplate = redisTemplate;
     }
 
