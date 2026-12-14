@@ -1,5 +1,6 @@
 package com.naling.lightstream.service;
 
+import com.naling.lightstream.history.HistoryItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;

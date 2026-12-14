@@ -16,23 +16,31 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.io.File;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.postgresql.jdbc.EscapedFunctions.NOW;
 
 @ExtendWith(MockitoExtension.class)
 public class HistoryServiceTest {
+    private static final Instant NOW = Instant.parse("2026-11-10T12:00:00Z");
+    private static final FileMetadata METADATA = new FileMetadata("obj-1", "a.txt", "text/plain", 5);
+
     private HistoryService historyService;
 
     @Mock
     private HistoryItemRepository historyItemRepository;
 
+    @Mock
+    private FileStorageService fileStorageService;
+
     @BeforeEach
     void setup(){
-        historyService = new HistoryService(historyItemRepository, Duration.ofDays(7));
+        historyService = new HistoryService(historyItemRepository, Duration.ofDays(7), fileStorageService);
     }
 
     @Test
@@ -110,5 +118,45 @@ public class HistoryServiceTest {
 
         // Act & Assert
         assertThrows(HistoryItemNotFoundException.class, () -> historyService.getOwnedFile(1L, 10L));
+    }
+
+    @Test
+    void deleteExpiredRemovesRowAndFileWhenNoRowIsLeft() {
+        HistoryItem expired = item(1L, HistoryType.SHARED, "obj-1");
+        when(historyItemRepository.findByExpiresAtBefore(NOW)).thenReturn(List.of(expired));
+        when(historyItemRepository.existsByObjectKey("obj-1")).thenReturn(false);
+
+        assertEquals(1, historyService.deleteExpired(NOW));
+
+        verify(historyItemRepository).delete(expired);
+        verify(fileStorageService).delete("obj-1");
+    }
+
+
+    @Test
+    void deleteExpiredKeepsFileWhileAnotherRowStillUsesIt() {
+        HistoryItem expiredShare = item(1L, HistoryType.SHARED, "obj-1");
+        when(historyItemRepository.findByExpiresAtBefore(NOW)).thenReturn(List.of(expiredShare));
+        when(historyItemRepository.existsByObjectKey("obj-1")).thenReturn(true);
+
+        assertEquals(1, historyService.deleteExpired(NOW));
+
+        verify(historyItemRepository).delete(expiredShare);
+        verifyNoInteractions(fileStorageService);
+    }
+
+    @Test
+    void deleteExpiredDoesNothingWhenNothingExpired() {
+        when(historyItemRepository.findByExpiresAtBefore(NOW)).thenReturn(List.of());
+
+        assertEquals(0, historyService.deleteExpired(NOW));
+        verifyNoInteractions(fileStorageService);
+    }
+
+    private HistoryItem item(Long userId, HistoryType type, String objKey) {
+        Instant created = NOW.minus(Duration.ofDays(8));
+        return new HistoryItem(userId, type, objKey, "a.txt", "text/plain", 5, created,
+                created.plus(Duration.ofDays(7)));
+
     }
 }

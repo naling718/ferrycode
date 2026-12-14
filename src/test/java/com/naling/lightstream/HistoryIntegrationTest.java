@@ -4,10 +4,12 @@ import com.jayway.jsonpath.JsonPath;
 import com.naling.lightstream.history.HistoryItem;
 import com.naling.lightstream.history.HistoryItemRepository;
 import com.naling.lightstream.history.HistoryType;
+import com.naling.lightstream.service.HistoryService;
 import com.naling.lightstream.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -19,11 +21,15 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import static io.lettuce.core.XReadArgs.Builder.claim;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,6 +51,12 @@ public class HistoryIntegrationTest {
 
     @Autowired
     private S3Client s3Client;
+
+    @Autowired
+    private HistoryService historyService;
+
+    @Value("${lightstream.storage.bucket}")
+    private String bucket;
 
     @BeforeEach
     void setUp() {
@@ -199,6 +211,26 @@ public class HistoryIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void fileIsKeptUntilTheLastHistoryItemExpires() throws Exception {
+        String alice = registerAndLogin("alice@example.com");
+        String bob = registerAndLogin("bob@example.com");
+        claimFile(bob, shareFile(alice, "note.txt"));
+        HistoryItem shared = historyItemRepository.findAll().stream()
+                .filter(item -> item.getType() == HistoryType.SHARED).findFirst().orElseThrow();
+        String objectKey = shared.getObjectKey();
+
+        // Alice's SHARED item was created first, so it expires first. Bob's CLAIMED item still uses the file.
+        assertEquals(1, historyService.deleteExpired(shared.getExpiresAt().plusNanos(1000)));
+        s3Client.headObject(r -> r.bucket(bucket).key(objectKey));   // still there: throws if missing
+
+        // Once Bob's item expires too, no row points to the file, so it is deleted.
+        assertEquals(1, historyService.deleteExpired(Instant.now().plus(Duration.ofDays(8))));
+        assertEquals(0, historyItemRepository.count());
+        assertThrows(NoSuchKeyException.class,
+                () -> s3Client.headObject(r -> r.bucket(bucket).key(objectKey)));
+    }
+
     // helper methods
 
     private String registerAndLogin(String email) throws Exception {
@@ -231,5 +263,4 @@ public class HistoryIntegrationTest {
         MvcResult claimed = mockMvc.perform(builder).andExpect(request().asyncStarted()).andReturn();
         mockMvc.perform(asyncDispatch(claimed)).andExpect(status().isOk());
     }
-
 }

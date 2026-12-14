@@ -17,11 +17,14 @@ import java.util.List;
 public class HistoryService {
     private final HistoryItemRepository historyItemRepository;
     private final Duration retention;
+    private final FileStorageService fileStorageService;
 
     public HistoryService(HistoryItemRepository historyItemRepository,
-                          @Value("${lightstream.history.retention}") Duration retention) {
+                          @Value("${lightstream.history.retention}") Duration retention,
+                          FileStorageService fileStorageService) {
         this.historyItemRepository =  historyItemRepository;
         this.retention = retention;
+        this.fileStorageService = fileStorageService;
     }
 
     public void recordShared(Long userId, FileMetadata metadata) {
@@ -52,5 +55,17 @@ public class HistoryService {
         Instant now = Instant.now();
         historyItemRepository.save(new HistoryItem(userId, type, metadata.objKey(), metadata.fileName(),
                 metadata.contentType(), metadata.size(), now, now.plus(retention)));
+    }
+
+    public int deleteExpired(Instant now) {
+        List<HistoryItem> expired = historyItemRepository.findByExpiresAtBefore(now);
+        for (HistoryItem item : expired) {
+            historyItemRepository.delete(item);
+            // Alice's and Bob's rows share one file: delete it only when no row is left
+            if (!historyItemRepository.existsByObjectKey(item.getObjectKey())) {
+                fileStorageService.delete(item.getObjectKey());
+            }
+        }
+        return expired.size();
     }
 }
