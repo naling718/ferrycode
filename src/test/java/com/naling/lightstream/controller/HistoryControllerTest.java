@@ -1,6 +1,5 @@
 package com.naling.lightstream.controller;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import com.naling.lightstream.config.SecurityConfig;
 import com.naling.lightstream.dto.HistoryItemResponse;
 import com.naling.lightstream.exception.HistoryItemNotFoundException;
@@ -31,10 +30,10 @@ import static org.hamcrest.CoreMatchers.containsString;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(HistoryController.class)
+@WebMvcTest({HistoryController.class, MeController.class})
 @Import(SecurityConfig.class)
 public class HistoryControllerTest {
 
@@ -99,4 +98,43 @@ public class HistoryControllerTest {
                 .andExpect(jsonPath("$[0].objectKey").doesNotExist());
     }
 
+    @Test
+    void downloadWithoutLoginReturns401() throws Exception {
+        mockMvc.perform(get("/api/v1/me/history/10/file"))
+                .andExpect(status().isUnauthorized());
+        verify(historyService, never()).getOwnedFile(any(), any());
+    }
+
+    @Test
+    void meReturnsUserFromToken() throws Exception {
+        mockMvc.perform(get("/api/v1/me").with(jwt().jwt(token -> token.subject("1").claim("email", "alice@example.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+    }
+
+    @Test
+    void meWithoutLoginReturns401() throws Exception {
+        mockMvc.perform(get("/api/v1/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void corsPreflightFromFrontendIsAllowed() throws Exception {
+        mockMvc.perform(options("/api/v1/me/history")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "Authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void corsPreflightFromUnknownOriginIsRejected() throws Exception {
+        mockMvc.perform(options("/api/v1/me/history")
+                        .header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
 }
