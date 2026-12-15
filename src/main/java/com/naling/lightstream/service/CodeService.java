@@ -59,4 +59,9 @@ public class CodeService {
         Long deleted = redisTemplate.execute(RELEASE_SCRIPT, List.of(KEY_PREFIX + code), expectedValue);
         return Long.valueOf(1).equals(deleted);
     }
+
+    // Read the value without deleting it (info endpoint, unlimited claims)
+    public String peek(String code) {
+        return redisTemplate.opsForValue().get(KEY_PREFIX + code);
+    }
 }

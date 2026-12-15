@@ -1,7 +1,12 @@
 package com.naling.lightstream.service;
 
 
+import com.naling.lightstream.dto.ClaimInfoResponse;
+import com.naling.lightstream.dto.ShareResponse;
+import com.naling.lightstream.exception.ClaimNotFoundException;
+import com.naling.lightstream.model.ClaimMode;
 import com.naling.lightstream.model.FileMetadata;
+import com.naling.lightstream.model.ShareEntry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
+import java.time.Instant;
 
 @Service
 public class FileShareAndClaimService {
@@ -31,7 +37,7 @@ public class FileShareAndClaimService {
         this.ttlMinutes = ttlMinutes;
     }
 
-    public String share(Long userId, MultipartFile file){
+    public ShareResponse share(Long userId, MultipartFile file, ClaimMode mode){
         String objKey = fileStorageService.upload(file);
         // some clients send a file without a name or type, ContentDisposition...filename(null) would fail when the file is claimed
         String fileName = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "file";
@@ -39,12 +45,13 @@ public class FileShareAndClaimService {
         String code = null;
         try {
             FileMetadata metadata = new FileMetadata(objKey, fileName, contentType, file.getSize());
-            String json = objectMapper.writeValueAsString(metadata);
-            code = codeService.reserve(json, Duration.ofMinutes(ttlMinutes));
+            String json = objectMapper.writeValueAsString(new ShareEntry(metadata, mode));
+            Duration ttl = Duration.ofMinutes(ttlMinutes);
+            code = codeService.reserve(json, ttl);
             if (userId != null) {
                 historyService.recordShared(userId, metadata);
             }
-            return code;
+            return new ShareResponse(code, mode, Instant.now().plus(ttl));
         } catch (RuntimeException e){
             // Delete the code in redis and the file in rustfs
             if (code != null){
@@ -57,11 +64,18 @@ public class FileShareAndClaimService {
     }
 
     public FileMetadata claim(Long userId, String code){
-        String json = codeService.consume(code);
+        String json = codeService.peek(code);
+        // unknown or expired code
         if (json == null) {
             return null;
         }
-        FileMetadata metadata = objectMapper.readValue(json, FileMetadata.class);
+        ShareEntry entry = objectMapper.readValue(json, ShareEntry.class);
+
+        if (entry.mode() == ClaimMode.ONCE && !codeService.releaseIfMatch(code, json)) {
+            return null;                                    // another claimer won, or the code was reused
+        }
+
+        FileMetadata metadata = entry.file();
         if (userId != null){
             try {
                 historyService.recordClaimed(userId, metadata);
@@ -71,5 +85,14 @@ public class FileShareAndClaimService {
             }
         }
         return metadata;
+    }
+
+    public ClaimInfoResponse info(String code) {
+        String json = codeService.peek(code);
+        if (json == null) {
+            throw new ClaimNotFoundException(code);
+        }
+        ShareEntry entry = objectMapper.readValue(json, ShareEntry.class);
+        return new ClaimInfoResponse(entry.file().fileName(), entry.file().size(), entry.mode());
     }
 }

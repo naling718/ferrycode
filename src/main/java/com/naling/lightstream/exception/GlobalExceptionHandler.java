@@ -13,9 +13,12 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import software.amazon.awssdk.core.exception.SdkClientException;
+
+import java.util.Arrays;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -99,5 +102,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleHistoryItemNotFound(HistoryItemNotFoundException ex) {
         ApiError body = new ApiError(404, "Not Found", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String message = "Invalid value for '" + ex.getName() + "'";
+        if (ex.getRequiredType() != null && ex.getRequiredType().isEnum()) {
+            message += ": must be one of " + Arrays.toString(ex.getRequiredType().getEnumConstants());
+        }
+        return ResponseEntity.badRequest().body(new ApiError(400, "Bad Request", message));
     }
 }

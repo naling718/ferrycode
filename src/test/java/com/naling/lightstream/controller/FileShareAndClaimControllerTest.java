@@ -1,6 +1,10 @@
 package com.naling.lightstream.controller;
 
 import com.naling.lightstream.config.SecurityConfig;
+import com.naling.lightstream.dto.ClaimInfoResponse;
+import com.naling.lightstream.dto.ShareResponse;
+import com.naling.lightstream.exception.ClaimNotFoundException;
+import com.naling.lightstream.model.ClaimMode;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
@@ -23,6 +27,7 @@ import software.amazon.awssdk.http.AbortableInputStream;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 import java.io.ByteArrayInputStream;
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,7 +67,7 @@ public class FileShareAndClaimControllerTest {
     void shareReturns201WithCode() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain","hello".getBytes());
-        when(fileShareAndClaimService.share(any(), any())).thenReturn("AB3K");
+        when(fileShareAndClaimService.share(any(), any(), any())).thenReturn(new ShareResponse("AB3K", ClaimMode.ONCE, Instant.now()));
         // Act and Assert
         mockMvc.perform(
                         // Act
@@ -88,7 +93,7 @@ public class FileShareAndClaimControllerTest {
                         .content("{\"test\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Request must be multipart/form-data with a 'file' part"));
-        verify(fileShareAndClaimService, never()).share(any(), any()); //never() proves the service was not called
+        verify(fileShareAndClaimService, never()).share(any(), any(), any()); //never() proves the service was not called
     }
 
     @Test
@@ -96,14 +101,14 @@ public class FileShareAndClaimControllerTest {
         MockMultipartFile file = new MockMultipartFile("document", "empty.txt", "text/plain", "hello".getBytes());
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isBadRequest());
-        verify(fileShareAndClaimService, never()).share(any(), any());
+        verify(fileShareAndClaimService, never()).share(any(), any(), any());
     }
 
     @Test
     void tooLargeFileReturns413() throws Exception{
         // Arrange
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "x".getBytes());
-        when(fileShareAndClaimService.share(any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
+        when(fileShareAndClaimService.share(any(), any(), any())).thenThrow(new MaxUploadSizeExceededException(50 * 1024 * 1024));
         // Act and Assert
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isContentTooLarge())
@@ -113,7 +118,7 @@ public class FileShareAndClaimControllerTest {
     @Test
     void redisDownOnShareReturns503() throws Exception{
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
-        when(fileShareAndClaimService.share(any(), any())).thenThrow(new QueryTimeoutException("timeout"));
+        when(fileShareAndClaimService.share(any(), any(), any())).thenThrow(new QueryTimeoutException("timeout"));
 
         mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isServiceUnavailable());
@@ -162,12 +167,12 @@ public class FileShareAndClaimControllerTest {
     @Test
     void anonymousShareReturns201() throws Exception{
         MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
-        when(fileShareAndClaimService.share(isNull(), any())).thenReturn("AB3K");
+        when(fileShareAndClaimService.share(isNull(), any(), any())).thenReturn(new ShareResponse("AB3K", ClaimMode.ONCE, Instant.now()));
 
         mockMvc.perform(multipart("/api/v1/file/share").file(file))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.claimCode").value("AB3K"));
-        verify(fileShareAndClaimService).share(isNull(), any());
+        verify(fileShareAndClaimService).share(isNull(), any(), any());
     }
 
     @Test
@@ -189,5 +194,66 @@ public class FileShareAndClaimControllerTest {
                 .andExpect(content().string("hello"));
         verify(fileStorageService, never()).delete("obj-1");
         verify(fileShareAndClaimService).claim(1L, "AB3K");
+    }
+
+    // ---------- claim mode ----------
+
+    @Test
+    void shareWithUnlimitedModePassesItToService() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        when(fileShareAndClaimService.share(any(), any(), any()))
+                .thenReturn(new ShareResponse("AB3K", ClaimMode.UNLIMITED, Instant.now()));
+
+        // .param adds a form field next to the file, like the frontend's FormData will
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).param("mode", "UNLIMITED"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mode").value("UNLIMITED"))
+                .andExpect(jsonPath("$.expiresAt").exists());
+        verify(fileShareAndClaimService).share(isNull(), any(), eq(ClaimMode.UNLIMITED));
+    }
+
+    @Test
+    void shareWithoutModeDefaultsToOnce() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        when(fileShareAndClaimService.share(any(), any(), any()))
+                .thenReturn(new ShareResponse("AB3K", ClaimMode.ONCE, Instant.now()));
+
+        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+                .andExpect(status().isCreated());
+        verify(fileShareAndClaimService).share(isNull(), any(), eq(ClaimMode.ONCE));
+    }
+
+    @Test
+    void shareWithUnknownModeReturns400() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+
+        // proves the MethodArgumentTypeMismatchException handler works (without it: 500)
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).param("mode", "FOREVER"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("ONCE")));
+        verify(fileShareAndClaimService, never()).share(any(), any(), any());
+    }
+
+    // ---------- info ----------
+
+    @Test
+    void infoReturnsFileDetailsWithoutLogin() throws Exception{
+        when(fileShareAndClaimService.info("AB3K")).thenReturn(new ClaimInfoResponse("hello.txt", 5, ClaimMode.ONCE));
+
+        mockMvc.perform(get("/api/v1/file/claim/AB3K"))      // no token: info is public
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileName").value("hello.txt"))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.mode").value("ONCE"))
+                .andExpect(jsonPath("$.objKey").doesNotExist());  // the storage key must never leak
+    }
+
+    @Test
+    void infoForUnknownCodeReturns404() throws Exception{
+        when(fileShareAndClaimService.info("ZZZZ")).thenThrow(new ClaimNotFoundException("ZZZZ"));
+
+        mockMvc.perform(get("/api/v1/file/claim/ZZZZ"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("No share found for code ZZZZ"));
     }
 }

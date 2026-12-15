@@ -110,4 +110,14 @@ public class ClaimCodeServiceTest {
         // Assert
         assertFalse(res);
     }
+
+    @Test
+    void peekReadsWithoutDeleting(){
+        // Arrange
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("file:AB3K")).thenReturn("value");
+        // Act and Assert
+        assertEquals("value", service.peek("AB3K"));
+        verify(valueOperations, never()).getAndDelete(anyString());
+    }
 }

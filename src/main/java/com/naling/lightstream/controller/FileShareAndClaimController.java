@@ -1,7 +1,9 @@
 package com.naling.lightstream.controller;
 
+import com.naling.lightstream.dto.ClaimInfoResponse;
 import com.naling.lightstream.exception.ClaimNotFoundException;
 import com.naling.lightstream.exception.EmptyFileException;
+import com.naling.lightstream.model.ClaimMode;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.dto.ShareResponse;
 import com.naling.lightstream.service.FileShareAndClaimService;
@@ -27,12 +29,14 @@ public class FileShareAndClaimController {
 
     @PostMapping("/share")
     @ResponseStatus(HttpStatus.CREATED)
-    public ShareResponse share(@AuthenticationPrincipal Jwt jwt, @RequestParam("file") MultipartFile file){
+    public ShareResponse share(@AuthenticationPrincipal Jwt jwt,
+                               @RequestParam("file") MultipartFile file,
+                               @RequestParam(value = "mode", defaultValue = "ONCE") ClaimMode mode){
         if (file.isEmpty()){
             throw new EmptyFileException();
         }
         Long userId = jwt == null ? null :Long.valueOf(jwt.getSubject());
-        return new ShareResponse(fileShareAndClaimService.share(userId, file));
+        return fileShareAndClaimService.share(userId, file, mode);
     }
 
     @PostMapping("/claim/{code}")
@@ -43,6 +47,11 @@ public class FileShareAndClaimController {
             throw new ClaimNotFoundException(code);
         }
         return FileResponse.attachment(fileStorageService, metadata);
+    }
+
+    @GetMapping("/claim/{code}")
+    public ClaimInfoResponse info(@PathVariable String code) {
+        return fileShareAndClaimService.info(code);
     }
 
 

@@ -1,4 +1,8 @@
 package com.naling.lightstream.dto;
 
-public record ShareResponse(String claimCode) {
+import com.naling.lightstream.model.ClaimMode;
+
+import java.time.Instant;
+
+public record ShareResponse(String claimCode, ClaimMode mode, Instant expiresAt) {
 }
