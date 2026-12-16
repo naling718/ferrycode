@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
+import type { ApiClient } from './api/client'
+import HistoryPanel from './components/HistoryPanel.tsx'
+import UserMenu from './components/UserMenu.tsx'
 import ClaimPage from './pages/ClaimPage.tsx'
 import SharePage, { type SentFile } from './pages/SharePage.tsx'
 
@@ -11,14 +14,16 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-paper text-ink shadow-sm' : 'text-muted hover:text-ink'
   }`
 
-export default function App() {
+/** api: tests pass a client with a fake backend; the app itself uses the default client. */
+export default function App({ api }: { api?: ApiClient }) {
   // Kept here, above the tabs, so a send result survives switching to Receive and back.
   const [shareResult, setShareResult] = useState<SentFile | null>(null)
 
   return (
     <div className="min-h-screen">
-      <header className="mx-auto max-w-xl px-4 pt-6">
+      <header className="mx-auto flex max-w-xl items-center justify-between gap-4 px-4 pt-6">
         <span className="font-mono text-lg font-medium tracking-tight">FlashShare</span>
+        <UserMenu />
       </header>
       <main className="mx-auto max-w-xl px-4 pt-5 pb-16">
         <nav aria-label="Send or receive" className="mb-5 flex gap-1 rounded-xl bg-tab p-1">
@@ -26,10 +31,11 @@ export default function App() {
           <NavLink to="/receive" className={tabClass}>Receive file</NavLink>
         </nav>
         <Routes>
-          <Route path="/" element={<SharePage result={shareResult} onResult={setShareResult} />} />
-          <Route path="/receive" element={<ClaimPage />} />
-          <Route path="/receive/:code" element={<ClaimPage />} />
+          <Route path="/" element={<SharePage result={shareResult} onResult={setShareResult} api={api} />} />
+          <Route path="/receive" element={<ClaimPage api={api} />} />
+          <Route path="/receive/:code" element={<ClaimPage api={api} />} />
         </Routes>
+        <HistoryPanel />
       </main>
     </div>
   )
