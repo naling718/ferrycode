@@ -1,4 +1,4 @@
-# Lightstream frontend spec
+# TossShare frontend spec
 
 Status: **Confirmed**. 
 
@@ -11,14 +11,15 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 - The top: 
   - top left: TossShare(brandname)
   - top right: 
-    - haven't logged in: Log in/register
-    - logged in: logging in email (hover and can click log out)
+    - haven't logged in: "Log in / Sign up", which opens the Log in dialog (section 3)
+    - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
 - The middle:
-  - first line (tab): Share File, Claim File
-  - below: Share file and Claim file features area
+  - first line (tab): Share File, Claim File. Each tab is a link (`/` and `/claim`) styled as a tab, so `/claim/<code>` links and QR codes open the Claim tab, and refresh and Back keep the tab
+  - below: Share file and Claim file features area. A share result stays when the user switches tabs and back
 - The bottom: 
-  - logged in: history
-  - haven't logged in: Log in to save your file history (click and redirect)
+  - logged in: History (section 4), shown under both tabs
+  - haven't logged in: "Log in to save your file history", which opens the same dialog
+- There is only one page. Log in and Sign up are forms in a dialog over it, not pages.
 
 
 ## Facts from the backend that shape the UI
@@ -44,13 +45,13 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 | D1 | Where the JWT is kept | **sessionStorage** | The app is for public computers. sessionStorage survives a page refresh but is cleared when the tab or browser closes, so a forgotten tab on a library PC logs out by itself. localStorage would keep the user logged in on that PC; memory only would log out on every refresh. Like localStorage, it can be read by injected scripts (XSS), so no `dangerouslySetInnerHTML` and no untrusted HTML anywhere. An httpOnly cookie would be safer but needs backend changes and CSRF protection: out of scope for now. |
 | D2 | How downloads work | `fetch` the file as a Blob, then save it through a temporary object URL and an `<a download>` click | `POST /claim` and the authenticated history download cannot be done by a plain link (a link can't send POST or an `Authorization` header). Up to 50 MB in memory is acceptable. |
 | D3 | QR code | Add the `qrcode.react` library | Generating QR codes by hand is not worth it. It renders an SVG, no network calls. |
-| D4 | After registering | Log in automatically with the same email and password, then go to History | One less form for the user. Costs a second request (`/auth/login`). |
+| D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
 
 ## Rules for every screen
 
 - **Errors:** show `ApiRequestError.message` in an element with `role="alert"`. Status 0 means the server could not be reached (the message already says so).
 - **Loading:** while a request runs, its button is disabled and its label changes (for example "Sharing…"). No double submits.
-- **Session expired:** any 401 on a call that sent a token clears the token and goes to `/login` with the message "Your session expired. Please log in again."
+- **Session expired:** any 401 on a call that sent a token clears the token and opens the Log in dialog with the message "Your session expired. Please log in again."
 - **Startup:** if a token is stored, call `GET /api/v1/me` to get the email. A 401 clears the token.
 - **Mobile:** Every screen must work at 360 px wide.
 - **Accessibility:** every input has a visible `<label>`, everything works with the keyboard, and after a success the focus moves to the result's heading.
@@ -121,58 +122,72 @@ Acceptance criteria:
 - [ ] One-time: after download the page says the code is used
 - [ ] 404 shows the not-found explanation and lets the user try another code
 
-## 3. Log in (`/login`)
+## 3. Log in and Sign up (a dialog over the home page)
 
-**Purpose:** log in on your own device to see your history.
+**Purpose:** log in or create an account without leaving the page, so a file being shared or claimed is not lost.
+
+The dialog opens from "Log in / Sign up" at the top right or from "Log in to save your file history" at the bottom. It has no URL of its own. It always opens on the Log in form, and the two forms switch inside the dialog:
+- Under the Log in form: "Don't have an account? Sign up"
+- Under the Sign up form: "Already have an account? Log in"
+
+Switching forms keeps the email the user has typed and clears any error. The note under both forms: "You don't need an account to share or claim files."
+
+Dialog behaviour:
+- Opening it moves the focus to the email input. Tab stays inside the dialog while it is open.
+- Escape, a Close button, or a click outside closes it, and the focus goes back to the button that opened it.
+- Closing it changes nothing on the page behind it: the chosen tab, a chosen file and a share result all stay.
+- While a request is running, the dialog cannot be closed.
+- On mobile it fills the screen width.
+
+### 3a. Log in form
 
 **Calls:** `POST /api/v1/auth/login`, then `GET /api/v1/me`.
 
 | State | What the user sees |
 |---|---|
-| Form | Email, password, Log in button, link to Sign up |
+| Form | Email, password, Log in button, "Don't have an account? Sign up" |
 | Submitting | "Logging in…", button disabled |
 | Error | The message (for example "Invalid email or password"). The email stays filled in, the password is cleared |
 
-Behaviour:
-- On success, store the token (D1) and go to the page in `?next=` if present, otherwise `/history`.
-- Visiting `/login` while logged in goes to `/history`.
-- The note under the form: "You don't need an account to share or claim files."
+On success: store the token (D1), close the dialog, show the email at the top right and the History list at the bottom.
 
-Acceptance criteria:
-- [ ] Wrong credentials show the backend message and clear the password
-- [ ] Success stores the token and goes to `?next=` or `/history`
-- [ ] The nav bar shows the email and Log out after login
-- [ ] Log out forgets the token and goes to `/`
-
-## 4. Register (`/register`)
-
-**Purpose:** create an account.
+### 3b. Sign up form
 
 **Calls:** `POST /api/v1/auth/register`, then log in (D4).
 
 | State | What the user sees |
 |---|---|
-| Form | Email, password with the hint "8 to 72 characters", Create account button, link to Log in |
+| Form | Email, password with the hint "8 to 72 characters", Create account button, "Already have an account? Log in" |
 | Submitting | "Creating account…", button disabled |
-| Error | The message. For 409 ("Email is already registered"), also a link to Log in |
+| Error | The message. For 409 ("Email is already registered"), the "Log in" link switches to the Log in form with the email kept |
+
+### 3c. Log out
+
+From the menu on the email: forget the token, stay on the page. The top right shows "Log in / Sign up" again and the bottom shows "Log in to save your file history".
 
 Acceptance criteria:
+- [ ] "Log in / Sign up" and "Log in to save your file history" both open the dialog on the Log in form
+- [ ] "Sign up" and "Log in" links switch forms inside the dialog and keep the email
+- [ ] Escape closes the dialog and the focus returns to the button that opened it
+- [ ] A share result on the page is still there after the dialog closes
+- [ ] Wrong credentials show the backend message and clear the password
 - [ ] A password shorter than 8 characters is rejected before sending
-- [ ] 409 shows the message and a link to Log in
-- [ ] Success logs the user in and goes to `/history`
+- [ ] 409 shows the message, and "Log in" switches to the Log in form
+- [ ] Log in or sign up success closes the dialog and shows the email and History
+- [ ] Log out forgets the token and shows the logged-out top bar and bottom area
 
-## 5. History (`/history`)
+## 4. History (bottom of the home page, under both tabs)
 
 **Purpose:** see and download what you shared or claimed in the last 7 days.
 
 **Calls:** `GET /api/v1/me/history`, and `GET /api/v1/me/history/{id}/file` to download (D2, with the token).
 
-Only for logged-in users: when logged out, go to `/login?next=/history`.
+Only for logged-in users. When logged out, this area shows "Log in to save your file history", which opens the Log in dialog.
 
 | State | What the user sees |
 |---|---|
 | Loading | "Loading your history…" |
-| Empty | "Nothing here yet. Files you share or claim while logged in appear here for 7 days." and a link to Share |
+| Empty | "Nothing here yet. Files you share or claim while logged in appear here for 7 days." |
 | List | Newest first. Each item: Shared or Claimed, file name, size, date, "Available for N more days", Download button |
 | Downloading | That item's button shows "Downloading…" |
 | Error | The message and a Retry button |
@@ -181,9 +196,11 @@ Only for logged-in users: when logged out, go to `/login?next=/history`.
 |---|---|
 | Item removed by the cleanup job after the list loaded | Download returns 404: show the message and reload the list |
 | Token expired while on the page | Session expired rule (see "Rules for every screen") |
+| A share or claim succeeds while logged in | The list reloads, so the new item appears straight away |
 
 Acceptance criteria:
-- [ ] Logged out users are sent to `/login?next=/history`
+- [ ] Logged out users see "Log in to save your file history", and it opens the Log in dialog
+- [ ] A new share or claim appears in the list without a page refresh
 - [ ] The empty state shows when the list is empty
 - [ ] Items show type, name, size, date and days left
 - [ ] Download saves the file with its original name
@@ -207,6 +224,6 @@ Several files at once, drag and drop, password reset, deleting history items, da
 1. API functions for every endpoint, with tests (`frontend/src/api/`)
 2. Share
 3. Claim
-4. Auth: token storage, login, register, nav bar, session expiry
+4. Auth: token storage, the Log in and Sign up dialog, the user menu, session expiry
 5. History
 6. Polish: not-found page, mobile check, accessibility pass
