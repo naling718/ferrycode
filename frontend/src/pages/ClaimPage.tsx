@@ -35,7 +35,13 @@ function isNotFound(e: unknown) {
   return e instanceof ApiRequestError && e.status === 404
 }
 
-export default function ClaimPage({ api = defaultApi }: { api?: ApiClient }) {
+type Props = {
+  api?: ApiClient
+  /** Called after a successful download, so the History list can show the received file. */
+  onClaimed?: () => void
+}
+
+export default function ClaimPage({ api = defaultApi, onClaimed }: Props) {
   // A code from a link or QR code (/receive/K7PQ), cleaned like typed input.
   const linkCode = cleanCode(useParams().code ?? '')
   const openedFromLink = linkCode.length === CODE_LENGTH
@@ -111,6 +117,7 @@ export default function ClaimPage({ api = defaultApi }: { api?: ApiClient }) {
       const blob = await claimFile(code, api)
       saveFile(blob, info.fileName)
       setStep({ name: 'found', info, downloading: false, downloaded: true, error: null })
+      onClaimed?.()
     } catch (e) {
       // 404 here: a One-time code was used by someone else after the preview loaded.
       setStep(

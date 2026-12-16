@@ -18,6 +18,14 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 export default function App({ api }: { api?: ApiClient }) {
   // Kept here, above the tabs, so a send result survives switching to Receive and back.
   const [shareResult, setShareResult] = useState<SentFile | null>(null)
+  // Goes up after every send and every receive, which tells the History list to reload.
+  const [historyVersion, setHistoryVersion] = useState(0)
+  const historyChanged = () => setHistoryVersion((n) => n + 1)
+
+  function handleShareResult(result: SentFile | null) {
+    setShareResult(result)
+    if (result) historyChanged() // null is "Send another file", which adds nothing to the history
+  }
 
   return (
     <div className="min-h-screen">
@@ -31,11 +39,11 @@ export default function App({ api }: { api?: ApiClient }) {
           <NavLink to="/receive" className={tabClass}>Receive file</NavLink>
         </nav>
         <Routes>
-          <Route path="/" element={<SharePage result={shareResult} onResult={setShareResult} api={api} />} />
-          <Route path="/receive" element={<ClaimPage api={api} />} />
-          <Route path="/receive/:code" element={<ClaimPage api={api} />} />
+          <Route path="/" element={<SharePage result={shareResult} onResult={handleShareResult} api={api} />} />
+          <Route path="/receive" element={<ClaimPage api={api} onClaimed={historyChanged} />} />
+          <Route path="/receive/:code" element={<ClaimPage api={api} onClaimed={historyChanged} />} />
         </Routes>
-        <HistoryPanel />
+        <HistoryPanel refreshKey={historyVersion} api={api} />
       </main>
     </div>
   )

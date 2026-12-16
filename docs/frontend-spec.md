@@ -220,14 +220,14 @@ Acceptance criteria:
 
 **Calls:** `GET /api/v1/me/history`, and `GET /api/v1/me/history/{id}/file` to download (D2, with the token).
 
-Only for logged-in users. When logged out, this area shows "Log in to save your file history", which opens the Log in dialog.
+Only for logged-in users. When logged out, this area shows "Log in to save your file history", which opens the Log in dialog. Beside the title, always: "· Files are kept for 7 days".
 
 | State | What the user sees |
 |---|---|
 | Loading | "Loading your history…" |
-| Empty | "Nothing here yet. Files you send or receive while logged in appear here for 7 days." |
-| List | Newest first. Each item: Sent or Received, file name, size, date, "Available for N more days", Download button |
-| Downloading | That item's button shows "Downloading…" |
+| Empty | "Nothing here yet. Files you send or receive while logged in will appear here." |
+| List | Newest first. Each row: file icon (40 px), file name (cut with "…" when long, full name on hover), then "Sent" or "Received" · size · date and time in the reader's locale, and a Download button named after the file for screen readers |
+| Downloading | That row's button shows "Downloading…"; the other Download buttons wait until it finishes |
 | Error | The message and a Retry button |
 
 | Edge case | Behaviour |
@@ -240,7 +240,7 @@ Acceptance criteria:
 - [ ] Logged out users see "Log in to save your file history", and it opens the Log in dialog
 - [ ] A new share or claim appears in the list without a page refresh
 - [ ] The empty state shows when the list is empty
-- [ ] Items show type, name, size, date and days left
+- [ ] Items show type, name, size and date
 - [ ] Download saves the file with its original name
 - [ ] A failed load shows the message and Retry works
 

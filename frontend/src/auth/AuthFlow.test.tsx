@@ -13,9 +13,9 @@ const me = () => jsonResponse(200, ana)
 const shared = () =>
   jsonResponse(201, { claimCode: 'K7PQ', mode: 'UNLIMITED', expiresAt: new Date(Date.now() + 600_000).toISOString() })
 
-/** The whole app, with one fake backend for both the login state and the pages. */
+/** The whole app, with one fake backend for both the login state and the pages. History is empty unless a test says otherwise. */
 function renderApp(routes: Parameters<typeof fakeBackend>[0] = {}) {
-  const backend = fakeBackend(routes)
+  const backend = fakeBackend({ 'GET /api/v1/me/history': () => jsonResponse(200, []), ...routes })
   render(
     <MemoryRouter initialEntries={['/']}>
       <AuthProvider api={backend.api}>
@@ -137,7 +137,7 @@ describe('Logging in', () => {
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText('Your history will appear here.')).toBeInTheDocument()
+    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
     expect(getToken()).toBe('jwt-ana')
     // GET /me carried the new token.
     expect(requests[1].headers.get('Authorization')).toBe('Bearer jwt-ana')
@@ -266,7 +266,8 @@ describe('Signing up', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
-    expect(requests.map((r) => new URL(r.url).pathname)).toEqual(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/me'])
+    // Then the History list loads; only the sign-up order matters here.
+    expect(requests.map((r) => new URL(r.url).pathname).slice(0, 3)).toEqual(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/me'])
   })
 
   it('offers Log in instead when the email is already registered, keeping the email', async () => {
@@ -345,7 +346,8 @@ describe('Being logged in', () => {
     await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['hi'], 'notes.txt'))
     await userEvent.click(screen.getByRole('button', { name: 'Send' }))
     expect(await screen.findByText('Saved to your history for 7 days.')).toBeInTheDocument()
-    expect(requests.at(-1)?.headers.get('Authorization')).toBe('Bearer jwt-ana')
+    const send = requests.find((r) => r.method === 'POST' && r.url.endsWith('/file/share'))
+    expect(send?.headers.get('Authorization')).toBe('Bearer jwt-ana')
 
     // The token is no longer accepted on the next send.
     await userEvent.click(screen.getByRole('button', { name: 'Send another file' }))
