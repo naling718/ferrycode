@@ -19,6 +19,15 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # Testcontainers downloads its images (postgres, redis, rustfs, ryuk) from Docker Hub.
+      # Anonymous downloads are limited per IP address, and GitHub's runners share IPs, so a
+      # logged-in download (counted against our own account) stops random "429 Too Many Requests".
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Run tests
         run: ./mvnw -B test
 
