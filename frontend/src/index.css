@@ -40,12 +40,18 @@
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-print: print 420ms var(--ease-out-strong) both;
+  --animate-blink: blink 1.1s steps(1) infinite;
 }
 
 /* The ticket "prints" down out of its top edge. */
 @keyframes print {
   from { clip-path: inset(0 0 100% 0); transform: translateY(-12px); }
   to { clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+
+/* The drawn text cursor in the code boxes blinks like a real one. (Reduced motion stops it, below.) */
+@keyframes blink {
+  50% { opacity: 0; }
 }
 
 @layer base {

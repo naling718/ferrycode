@@ -2,6 +2,7 @@ import { api as defaultApi, unwrap, type ApiClient, type Schemas } from './clien
 
 export type ClaimMode = Schemas['ShareResponse']['mode']
 export type ShareResult = Schemas['ShareResponse']
+export type ClaimInfo = Schemas['ClaimInfoResponse']
 
 /** Looks at a share without using it up: name, size and mode. */
 export function getClaimInfo(code: string, api: ApiClient = defaultApi) {
@@ -23,4 +24,13 @@ export function shareFile(file: File, mode: ClaimMode, api: ApiClient = defaultA
       },
     }),
   )
+}
+
+/**
+ * Downloads a shared file. For a One-time code this uses the code up, so only call it when the user
+ * presses Download, never on page load.
+ */
+export function claimFile(code: string, api: ApiClient = defaultApi) {
+  // parseAs 'blob': the success body is the file's bytes. Errors are still read as ApiError JSON.
+  return unwrap(() => api.POST('/api/v1/file/claim/{code}', { params: { path: { code } }, parseAs: 'blob' }))
 }
