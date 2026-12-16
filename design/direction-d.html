@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TossShare: direction D, Counter ticket</title>
+<!-- Preview only. The real app self-hosts these two OFL faces. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500&family=Commissioner:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --ground: #ECEFF3;   /* cool light grey, not cream */
+    --paper: #FFFFFF;
+    --ink: #15181E;
+    --muted: #5B6270;
+    --line: #C9CFD8;
+    --signal: #E4472F;   /* changed by the swatches below */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Commissioner, sans-serif; background: #d4d7dc; padding: 24px; color: var(--ink); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .top h1 { font-size: 18px; }
+  .sw { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .sw button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; box-shadow: 0 0 0 1px #999; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 380px)); gap: 24px; }
+  .label { font: 500 12px 'Martian Mono'; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .08em; color: #444; }
+  .phone { background: var(--ground); border-radius: 20px; min-height: 660px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+
+  .brand { font: 500 17px 'Martian Mono'; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--signal); }
+  .tabs { display: flex; margin: 18px 0; background: #DDE2E8; border-radius: 10px; padding: 4px; }
+  .tabs span { flex: 1; text-align: center; padding: 9px; border-radius: 7px; font: 500 14px Commissioner; color: var(--muted); }
+  .tabs .on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  .card { background: var(--paper); border-radius: 16px; padding: 12px; }
+  .drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 30px 18px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .plus { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--signal); color: var(--signal); display: grid; place-items: center; margin: 0 auto 12px; font: 300 28px 'Martian Mono'; }
+  .switch { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 14px; background: var(--paper); border-radius: 12px; font-size: 14px; }
+  .switch small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .knob { width: 42px; height: 24px; border-radius: 99px; background: var(--line); position: relative; }
+  .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .btn { display: block; margin-top: 12px; text-align: center; padding: 13px; border-radius: 10px; background: var(--ink); color: #fff; font: 500 15px Commissioner; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+
+  .file { text-align: center; padding: 22px 10px; }
+  .thumb { width: 64px; height: 64px; border-radius: 8px; margin: 0 auto 10px; background: linear-gradient(135deg, #9fb4d6, #e3b3a6); }
+  .fname { font-weight: 500; font-size: 14px; }
+  .fsize { font: 400 12px 'Martian Mono'; color: var(--muted); margin-top: 4px; }
+  .remove { font-size: 13px; text-decoration: underline; color: var(--muted); margin-top: 10px; display: inline-block; }
+
+  /* The ticket: white paper with serrated top and bottom edges, like a torn receipt. */
+  .ticket { background: var(--paper); padding: 26px 20px 30px; text-align: center; filter: drop-shadow(0 2px 4px rgba(0,0,0,.08));
+    --tooth: 8px;
+    -webkit-mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x;
+            mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x; }
+  .kicker { font: 400 11px 'Martian Mono'; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .code { font: 400 68px 'Martian Mono'; letter-spacing: .04em; line-height: 1; margin: 12px 0 4px; }
+  .code b { font-weight: 400; color: var(--signal); }
+  .perf { border-top: 1.5px dashed var(--line); margin: 18px -20px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; text-align: left; font-size: 13px; }
+  .meta dt { font: 400 10.5px 'Martian Mono'; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .qr { width: 96px; height: 96px; margin: 0 auto; color: var(--ink);
+    background: conic-gradient(from 90deg at 30% 30%, currentColor 25%, transparent 0) 0 0/12px 12px; }
+  .timer { font: 500 13px 'Martian Mono'; color: var(--signal); }
+  .row2 { display: flex; gap: 8px; } .row2 .btn { flex: 1; }
+  .notes { font-size: 13px; line-height: 1.5; margin-top: 10px; color: #333; max-width: 380px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>D · Counter ticket</h1>
+  <div class="sw">Signal colour:
+    <button style="background:#E4472F" title="Vermilion" onclick="set('#E4472F')"></button>
+    <button style="background:#2F55D4" title="Cobalt" onclick="set('#2F55D4')"></button>
+    <button style="background:#0E9F6E" title="Ticket green" onclick="set('#0E9F6E')"></button>
+    <button style="background:#7A4DDB" title="Violet" onclick="set('#7A4DDB')"></button>
+  </div>
+</div>
+
+<div class="row">
+<section>
+  <p class="label">1 · Empty</p>
+  <div class="phone">
+    <div class="brand"><span class="dot"></span>tossshare</div>
+    <div class="tabs"><span class="on">Share file</span><span>Claim file</span></div>
+    <div class="card"><div class="drop"><div class="plus">+</div>Click to browse or drag a file here<br>to start sharing</div></div>
+    <div class="switch"><div>One-time claim<small>Anyone with the code can claim it until it expires.</small></div><div class="knob"></div></div>
+    <span class="btn" style="opacity:.35">Share</span>
+  </div>
+</section>
+
+<section>
+  <p class="label">2 · File chosen (image preview)</p>
+  <div class="phone">
+    <div class="brand"><span class="dot"></span>tossshare</div>
+    <div class="tabs"><span class="on">Share file</span><span>Claim file</span></div>
+    <div class="card"><div class="file"><div class="thumb"></div><div class="fname">holiday-photo.jpg</div><div class="fsize">2.4 MB</div><span class="remove">Remove</span></div></div>
+    <div class="switch"><div>One-time claim<small>Anyone with the code can claim it until it expires.</small></div><div class="knob"></div></div>
+    <span class="btn">Share</span>
+  </div>
+</section>
+
+<section>
+  <p class="label">3 · Shared: your ticket</p>
+  <div class="phone">
+    <div class="brand"><span class="dot"></span>tossshare</div>
+    <div class="tabs"><span class="on">Share file</span><span>Claim file</span></div>
+    <div class="ticket">
+      <div class="kicker">Claim ticket</div>
+      <div class="code">K7<b>P</b>Q</div>
+      <div class="timer">expires in 9:41</div>
+      <div class="perf"></div>
+      <dl class="meta">
+        <div><dt>File</dt><dd>holiday-photo.jpg</dd></div>
+        <div><dt>Size</dt><dd>2.4 MB</dd></div>
+        <div><dt>Claims</dt><dd>Unlimited</dd></div>
+        <div><dt>Link</dt><dd>/claim/K7PQ</dd></div>
+      </dl>
+      <div class="perf"></div>
+      <div class="qr"></div>
+    </div>
+    <div class="row2"><span class="btn">Copy code</span><span class="btn ghost">Share another</span></div>
+  </div>
+</section>
+</div>
+
+<p class="notes"><b>Mix:</b> A's simplicity and white space, B's serrated receipt edges and printed-ticket idea, with light type instead of heavy.<br>
+<b>Type:</b> Martian Mono, a wide, light monospace for the brand, the code, labels and numbers (like a ticket printer) · Commissioner for everything you read.<br>
+<b>Colour:</b> cool light grey ground, white paper, near-black ink, one signal colour used only for the dot, the +, the timer and one letter of the code. Try the swatches.<br>
+<b>Motion:</b> the ticket prints down from the top edge in about 400 ms. Copied ticks. Nothing else moves.</p>
+
+<script>function set(c){document.documentElement.style.setProperty('--signal',c)}</script>
+</body>
+</html>
