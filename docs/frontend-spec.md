@@ -1,4 +1,4 @@
-# TossShare frontend spec
+# FlashShare frontend spec
 
 Status: **Confirmed**. 
 
@@ -9,18 +9,39 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 ## Layout
 - The top: 
-  - top left: TossShare(brandname)
+  - top left: FlashShare (brand name)
   - top right: 
     - haven't logged in: "Log in / Sign up", which opens the Log in dialog (section 3)
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
 - The middle:
-  - first line (tab): Share File, Claim File. Each tab is a link (`/` and `/claim`) styled as a tab, so `/claim/<code>` links and QR codes open the Claim tab, and refresh and Back keep the tab
-  - below: Share file and Claim file features area. A share result stays when the user switches tabs and back
+  - first line (tab): Send file, Receive file. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
+  - below: the Send and Receive features area. A send result stays when the user switches tabs and back
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
   - haven't logged in: "Log in to save your file history", which opens the same dialog
 - There is only one page. Log in and Sign up are forms in a dialog over it, not pages.
 
+
+## Words: the UI and the API differ
+
+| The user sees | The API and the code say |
+|---|---|
+| Send a file | share (`POST /file/share`, `shareFile`) |
+| Receive a file | claim (`/file/claim/{code}`, `getClaimInfo`) |
+| One-time code / Unlimited | `ONCE` / `UNLIMITED` |
+
+Visible text always uses send and receive. Code keeps the backend's words, so it matches `openapi.json`.
+
+## Visual design
+
+The full direction is in `design/DIRECTION.md`. In short:
+
+- **Idea:** a counter ticket. You hand a file over and get a printed ticket back. Clean and light, with the ticket as the one strong shape.
+- **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors.
+- **Type:** Martian Mono for codes, sizes and the timer (data a person reads or types), Commissioner for everything else. Both self-hosted (OFL), no requests to Google.
+- **The ticket:** white paper with serrated top and bottom edges and dashed tear lines between its parts.
+- **Motion:** the ticket prints down in about 400 ms, Copied ticks. Nothing else moves. With reduced motion, everything appears in place.
+- **Tokens:** every colour and font is a Tailwind theme token in `frontend/src/index.css`. Components use the tokens (`bg-signal`), never raw colours.
 
 ## Facts from the backend that shape the UI
 
@@ -46,6 +67,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 | D2 | How downloads work | `fetch` the file as a Blob, then save it through a temporary object URL and an `<a download>` click | `POST /claim` and the authenticated history download cannot be done by a plain link (a link can't send POST or an `Authorization` header). Up to 50 MB in memory is acceptable. |
 | D3 | QR code | Add the `qrcode.react` library | Generating QR codes by hand is not worth it. It renders an SVG, no network calls. |
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
+| D5 | Default claim mode | **Unlimited**: the "One-time code" switch is off by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
 
 ## Rules for every screen
 
@@ -60,38 +82,44 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 ---
 
-## 1. Share (`/`)
+## 1. Send (`/`)
 
-**Purpose:** upload a file without logging in and get a code to claim it on another device.
+**Purpose:** upload a file without logging in and get a code to receive it on another device.
 
 **Calls:** `POST /api/v1/file/share` (multipart: `file`, `mode`). The token is sent if logged in, so the share is saved to history.
 
 | State | What the user sees |
 |---|---|
-| Empty | File picker, mode choice (One-time, selected by default, or Unlimited), Share button disabled |
-| File chosen | File name and size, Share button enabled |
-| Uploading | Button shows "Sharing…" and is disabled |
-| Shared | The code in large monospace letters, a Copy button, the link `<site>/claim/<code>`, its QR code, the mode, and a countdown to `expiresAt`. If logged in: "Saved to your history for 7 days." A "Share another file" button |
-| Expired | When the countdown reaches 0: "This code has expired." and "Share another file" |
+| Empty | A drop area with a round + icon: "Click to browse or drag a file here to start sending" (a real file input with a visible label; tapping it on a phone opens the file picker). Below it a "One-time code" switch, off by default (D5): off is Unlimited, on is One-time. Send button disabled |
+| Dragging over | The drop area is highlighted |
+| File chosen | The drop area is replaced by the file: a preview for images, otherwise an icon for its type, then name, size and Remove. Send button enabled |
+| Uploading | Button shows "Sending…" and is disabled |
+| Sent | A printed ticket: the code in large monospace letters, the countdown to `expiresAt`, the file name, size and mode, the QR code and the link `<site>/receive/<code>`. Below it "Copy code" and "Send another file". If logged in: "Saved to your history for 7 days." |
+| Expired | When the countdown reaches 0: "This code has expired." and "Send another file" |
 | Error | The message, and the chosen file is kept so the user can retry |
 
 | Edge case | Behaviour |
 |---|---|
+| A file is dropped instead of chosen | Same as choosing it, including the checks below |
+| Several files dropped or chosen | "Drop one file at a time". None of them is kept |
 | File over 50 MB | Rejected before upload: "File must be at most 50 MB" (no request sent) |
 | Empty file (0 bytes) | Rejected before upload: "File must not be empty" |
 | 429 | Message shown. Retrying is allowed |
 | 503 storage down | Message shown ("Storage is temporarily unavailable") |
 
 Acceptance criteria:
-- [ ] Share is disabled until a file is chosen
+- [ ] Send is disabled until a file is chosen
 - [ ] Files over 50 MB and empty files are rejected without a request
-- [ ] One-time is the default mode
-- [ ] A successful share shows the code, link, QR code and countdown
+- [ ] Dropping a file selects it, like choosing one
+- [ ] Dropping several files shows "Drop one file at a time"
+- [ ] The "One-time code" switch is off by default, and the share is sent as Unlimited unless it is turned on
+- [ ] A successful send shows the ticket: code, countdown, file, link and QR code
+- [ ] A chosen image shows a preview; other files show an icon for their type
 - [ ] Copy puts the code on the clipboard and says "Copied"
 - [ ] The countdown reaches 0 and shows the expired state
 - [ ] Server errors show the backend message and keep the chosen file
 
-## 2. Claim (`/claim` and `/claim/:code`)
+## 2. Receive (`/receive` and `/receive/:code`)
 
 **Purpose:** enter a code (or open a link or QR code) and download the file.
 
@@ -111,13 +139,13 @@ Acceptance criteria:
 |---|---|
 | Lowercase or spaces typed | Uppercased and spaces removed as the user types |
 | Characters not in the code alphabet (I, O, 0, 1, symbols) | Not accepted by the input |
-| Opened from a link `/claim/K7PQ` | The code is filled in and the preview loads by itself. **The download never starts by itself**: for One-time codes that would use the code up, for example when a link preview bot opens the URL |
+| Opened from a link `/receive/K7PQ` | The code is filled in and the preview loads by itself. **The download never starts by itself**: for One-time codes that would use the code up, for example when a link preview bot opens the URL |
 | One-time code claimed by someone else between preview and download | The POST returns 404: show the Not found state |
 | 429 | Message shown. Each claim uses 2 of the 10 requests per 5 minutes |
 
 Acceptance criteria:
 - [ ] The input uppercases, strips spaces and rejects characters outside the alphabet
-- [ ] `/claim/K7PQ` fills in the code and shows the preview without downloading
+- [ ] `/receive/K7PQ` fills in the code and shows the preview without downloading
 - [ ] Download saves the file with its original name
 - [ ] One-time: after download the page says the code is used
 - [ ] 404 shows the not-found explanation and lets the user try another code
@@ -130,7 +158,7 @@ The dialog opens from "Log in / Sign up" at the top right or from "Log in to sav
 - Under the Log in form: "Don't have an account? Sign up"
 - Under the Sign up form: "Already have an account? Log in"
 
-Switching forms keeps the email the user has typed and clears any error. The note under both forms: "You don't need an account to share or claim files."
+Switching forms keeps the email the user has typed and clears any error. The note under both forms: "You don't need an account to send or receive files."
 
 Dialog behaviour:
 - Opening it moves the focus to the email input. Tab stays inside the dialog while it is open.
@@ -187,8 +215,8 @@ Only for logged-in users. When logged out, this area shows "Log in to save your 
 | State | What the user sees |
 |---|---|
 | Loading | "Loading your history…" |
-| Empty | "Nothing here yet. Files you share or claim while logged in appear here for 7 days." |
-| List | Newest first. Each item: Shared or Claimed, file name, size, date, "Available for N more days", Download button |
+| Empty | "Nothing here yet. Files you send or receive while logged in appear here for 7 days." |
+| List | Newest first. Each item: Sent or Received, file name, size, date, "Available for N more days", Download button |
 | Downloading | That item's button shows "Downloading…" |
 | Error | The message and a Retry button |
 
@@ -210,7 +238,7 @@ Acceptance criteria:
 
 ## Out of scope for now
 
-Several files at once, drag and drop, password reset, deleting history items, dark mode, other languages.
+Several files at once, password reset, deleting history items, dark mode, other languages.
 
 ## Open questions for the backend
 
@@ -223,7 +251,7 @@ Several files at once, drag and drop, password reset, deleting history items, da
 
 1. API functions for every endpoint, with tests (`frontend/src/api/`)
 2. Share
-3. Claim
+3. Receive
 4. Auth: token storage, the Log in and Sign up dialog, the user menu, session expiry
 5. History
 6. Polish: not-found page, mobile check, accessibility pass

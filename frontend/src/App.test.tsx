@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App.tsx'
@@ -12,19 +13,21 @@ function renderAt(path: string) {
 }
 
 describe('App routing', () => {
-  it('shows the share page at /', () => {
+  it('shows the brand and the send page at /', () => {
     renderAt('/')
-    expect(screen.getByRole('heading', { name: 'Share a file' })).toBeInTheDocument()
+    expect(screen.getByText('FlashShare')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Send a file' })).toBeInTheDocument()
   })
 
-  it('shows the claim page for a link with a code', () => {
-    renderAt('/claim/K7PQ')
-    expect(screen.getByRole('heading', { name: 'Claim a file' })).toBeInTheDocument()
+  it('shows the receive page for a link with a code', () => {
+    renderAt('/receive/K7PQ')
+    expect(screen.getByRole('heading', { name: 'Receive a file' })).toBeInTheDocument()
   })
 
-  it('shows the register page at /register', () => {
-    renderAt('/register')
-    expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument()
+  it('switches to the receive page when the Receive file tab is clicked', async () => {
+    renderAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Receive file' }))
+    expect(screen.getByRole('heading', { name: 'Receive a file' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Receive file' })).toHaveAttribute('aria-current', 'page')
   })
-
 })
