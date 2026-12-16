@@ -6,10 +6,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 
+@Component // without it Spring never creates this job, so @Scheduled never runs
 public class OrphanCleanupJob {
     private static final Logger log = LoggerFactory.getLogger(OrphanCleanupJob.class);
     private final FileStorageService fileStorageService;
