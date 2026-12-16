@@ -136,6 +136,18 @@ describe('HistoryPanel', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('shows only the message, without the removed-file explanation, when a download fails for another reason', async () => {
+    renderPanel({
+      'GET /api/v1/me/history': history(report),
+      'GET /api/v1/me/history/3/file': () => apiError(503, 'Try again later'),
+    })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Download Report.pdf' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again later')
+    expect(screen.queryByText(/may have expired/)).not.toBeInTheDocument()
+  })
+
   it('reloads the list when a file was cleaned up after it loaded (404)', async () => {
     let calls = 0
     renderPanel({
@@ -146,6 +158,7 @@ describe('HistoryPanel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Download Report.pdf' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('File not found')
+    expect(screen.getByText('The file may have expired and been removed. Your history has been updated.')).toBeInTheDocument()
     await vi.waitFor(() => expect(screen.queryByText('Report.pdf')).not.toBeInTheDocument())
     expect(screen.getByText('holiday.jpg')).toBeInTheDocument()
   })

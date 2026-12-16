@@ -232,7 +232,7 @@ Only for logged-in users. When logged out, this area shows "Log in to save your 
 
 | Edge case | Behaviour |
 |---|---|
-| Item removed by the cleanup job after the list loaded | Download returns 404: show the message and reload the list |
+| Item removed by the cleanup job after the list loaded | Download returns 404: like a wrong code on Receive, the message in red, then "The file may have expired and been removed. Your history has been updated." in grey; the list reloads |
 | Token expired while on the page | Session expired rule (see "Rules for every screen") |
 | A share or claim succeeds while logged in | The list reloads, so the new item appears straight away |
 

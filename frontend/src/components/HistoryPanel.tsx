@@ -54,7 +54,8 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
   // Bumped by Retry and after a 404, to load the list again.
   const [reloads, setReloads] = useState(0)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
-  const [downloadError, setDownloadError] = useState<string | null>(null)
+  // gone: the file was removed after the list loaded (404), which gets the same explanation as a wrong code on Receive.
+  const [downloadError, setDownloadError] = useState<{ message: string; gone: boolean } | null>(null)
 
   useEffect(() => {
     // ignore: if a newer load starts (or the list goes away) before this one answers, its answer is dropped,
@@ -78,9 +79,10 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
     try {
       saveFile(await downloadHistoryFile(item.id, api), item.fileName)
     } catch (e) {
-      setDownloadError(messageOf(e))
       // 404: the cleanup job removed the file after the list loaded, so the list is out of date.
-      if (e instanceof ApiRequestError && e.status === 404) setReloads((n) => n + 1)
+      const gone = e instanceof ApiRequestError && e.status === 404
+      setDownloadError({ message: messageOf(e), gone })
+      if (gone) setReloads((n) => n + 1)
     } finally {
       setDownloadingId(null)
     }
@@ -104,7 +106,7 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
   if (load.items.length === 0) {
     return (
       <div className="space-y-2">
-        <ErrorMessage message={downloadError} />
+        <DownloadError error={downloadError} />
         <p className={`${box} text-muted`}>Nothing here yet. Files you send or receive while logged in will appear here.</p>
       </div>
     )
@@ -112,7 +114,7 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
 
   return (
     <div className="space-y-2">
-      <ErrorMessage message={downloadError} />
+      <DownloadError error={downloadError} />
       <ul className="divide-y divide-line rounded-2xl bg-paper shadow-sm">
         {load.items.map((item) => {
           const downloading = downloadingId === item.id
@@ -141,6 +143,16 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+function DownloadError({ error }: { error: { message: string; gone: boolean } | null }) {
+  if (!error) return null
+  return (
+    <div className="space-y-1">
+      <ErrorMessage message={error.message} />
+      {error.gone && <p className="text-sm text-muted">The file may have expired and been removed. Your history has been updated.</p>}
     </div>
   )
 }
