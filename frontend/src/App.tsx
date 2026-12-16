@@ -1,34 +1,31 @@
 import { NavLink, Route, Routes } from 'react-router'
 import ClaimPage from './pages/ClaimPage.tsx'
-import HistoryPage from './pages/HistoryPage.tsx'
-import LoginPage from './pages/LoginPage.tsx'
 import SharePage from './pages/SharePage.tsx'
-import RegisterPage from './pages/RegisterPage.tsx'
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  isActive ? 'font-semibold text-blue-700' : 'text-gray-600 hover:text-gray-900'
+// The two tabs are real links, so /claim/<code> links and QR codes open the Claim tab,
+// and refresh and Back keep the tab. They are only styled as tabs.
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+  `flex-1 rounded-md px-4 py-2 text-center font-medium ${
+    isActive ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+  }`
 
 export default function App() {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
       <header className="border-b bg-white">
-        <nav className="mx-auto flex max-w-3xl items-center gap-6 p-4">
-          <span className="text-lg font-bold">Lightstream</span>
-          <NavLink to="/" end className={navLinkClass}>Share</NavLink>
-          <NavLink to="/claim" className={navLinkClass}>Claim</NavLink>
-          <NavLink to="/history" className={navLinkClass}>History</NavLink>
-          <NavLink to="/login" className={({ isActive }) => `ml-auto ${navLinkClass({ isActive })}`}>Log in</NavLink>
-          <NavLink to="/register" className={navLinkClass}>Sign up</NavLink>
-        </nav>
+        <div className="mx-auto flex max-w-2xl items-center p-4">
+          <span className="text-lg font-bold">TossShare</span>
+        </div>
       </header>
-      <main className="mx-auto max-w-3xl p-4">
+      <main className="mx-auto max-w-2xl p-4">
+        <nav aria-label="Share or claim" className="mb-6 flex gap-1 rounded-lg bg-gray-200 p-1">
+          <NavLink to="/" end className={tabClass}>Share File</NavLink>
+          <NavLink to="/claim" className={tabClass}>Claim File</NavLink>
+        </nav>
         <Routes>
           <Route path="/" element={<SharePage />} />
           <Route path="/claim" element={<ClaimPage />} />
           <Route path="/claim/:code" element={<ClaimPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
         </Routes>
       </main>
     </div>
