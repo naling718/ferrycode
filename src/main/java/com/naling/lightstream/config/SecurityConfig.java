@@ -56,6 +56,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/file/share", "/api/v1/file/claim/*").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // API description and Swagger UI: public, they show what the endpoints are, not any data
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 ->oauth2
                         .jwt(jwt -> {})

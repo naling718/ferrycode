@@ -8,6 +8,12 @@ import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.dto.ShareResponse;
 import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.SchemaProperty;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,9 +35,18 @@ public class FileShareAndClaimController {
 
     @PostMapping("/share")
     @ResponseStatus(HttpStatus.CREATED)
+    // Documentation only: the OpenAPI spec cannot tell from @RequestParam that this is a multipart form.
+    // Runtime behaviour is unchanged (a JSON body still gets the 400 from GlobalExceptionHandler).
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
+            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+            schema = @Schema(type = "object", requiredProperties = {"file"}),
+            schemaProperties = {
+                    @SchemaProperty(name = "file", schema = @Schema(type = "string", format = "binary")),
+                    @SchemaProperty(name = "mode", schema = @Schema(implementation = ClaimMode.class, defaultValue = "ONCE"))
+            }))
     public ShareResponse share(@AuthenticationPrincipal Jwt jwt,
-                               @RequestParam("file") MultipartFile file,
-                               @RequestParam(value = "mode", defaultValue = "ONCE") ClaimMode mode){
+                               @Parameter(hidden = true) @RequestParam("file") MultipartFile file,
+                               @Parameter(hidden = true) @RequestParam(value = "mode", defaultValue = "ONCE") ClaimMode mode){
         if (file.isEmpty()){
             throw new EmptyFileException();
         }
@@ -40,6 +55,8 @@ public class FileShareAndClaimController {
     }
 
     @PostMapping("/claim/{code}")
+    @ApiResponse(responseCode = "200", description = "The file itself",
+            content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE, schema = @Schema(type = "string", format = "binary")))
     public ResponseEntity<StreamingResponseBody> claim(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
         Long userId = jwt == null ? null : Long.valueOf(jwt.getSubject());
         FileMetadata metadata = fileShareAndClaimService.claim(userId, code);
