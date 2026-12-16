@@ -46,6 +46,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 | D2 | How downloads work | `fetch` the file as a Blob, then save it through a temporary object URL and an `<a download>` click | `POST /claim` and the authenticated history download cannot be done by a plain link (a link can't send POST or an `Authorization` header). Up to 50 MB in memory is acceptable. |
 | D3 | QR code | Add the `qrcode.react` library | Generating QR codes by hand is not worth it. It renders an SVG, no network calls. |
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
+| D5 | Default claim mode | **Unlimited**: the "One-time claim" switch is off by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
 
 ## Rules for every screen
 
@@ -68,7 +69,8 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 | State | What the user sees |
 |---|---|
-| Empty | File picker, mode choice (One-time, selected by default, or Unlimited), Share button disabled |
+| Empty | A drop area: "Drag a file here, or choose a file" (a real file input with a visible label; tapping it on a phone opens the file picker). Below it a "One-time claim" switch, off by default (D5): off is Unlimited, on is One-time. Share button disabled |
+| Dragging over | The drop area is highlighted |
 | File chosen | File name and size, Share button enabled |
 | Uploading | Button shows "Sharing…" and is disabled |
 | Shared | The code in large monospace letters, a Copy button, the link `<site>/claim/<code>`, its QR code, the mode, and a countdown to `expiresAt`. If logged in: "Saved to your history for 7 days." A "Share another file" button |
@@ -77,6 +79,8 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 | Edge case | Behaviour |
 |---|---|
+| A file is dropped instead of chosen | Same as choosing it, including the checks below |
+| Several files dropped or chosen | "Drop one file at a time". None of them is kept |
 | File over 50 MB | Rejected before upload: "File must be at most 50 MB" (no request sent) |
 | Empty file (0 bytes) | Rejected before upload: "File must not be empty" |
 | 429 | Message shown. Retrying is allowed |
@@ -85,7 +89,9 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 Acceptance criteria:
 - [ ] Share is disabled until a file is chosen
 - [ ] Files over 50 MB and empty files are rejected without a request
-- [ ] One-time is the default mode
+- [ ] Dropping a file selects it, like choosing one
+- [ ] Dropping several files shows "Drop one file at a time"
+- [ ] The "One-time claim" switch is off by default, and the share is sent as Unlimited unless it is turned on
 - [ ] A successful share shows the code, link, QR code and countdown
 - [ ] Copy puts the code on the clipboard and says "Copied"
 - [ ] The countdown reaches 0 and shows the expired state
@@ -210,7 +216,7 @@ Acceptance criteria:
 
 ## Out of scope for now
 
-Several files at once, drag and drop, password reset, deleting history items, dark mode, other languages.
+Several files at once, password reset, deleting history items, dark mode, other languages.
 
 ## Open questions for the backend
 
