@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canPreview, fileKind } from './fileKind'
+import { canPreview, extensionLabel, fileKind } from './fileKind'
 
 describe('fileKind', () => {
   it.each([
@@ -25,5 +25,19 @@ describe('canPreview', () => {
     expect(canPreview({ type: 'image/png' })).toBe(true)
     expect(canPreview({ type: 'image/heic' })).toBe(false)
     expect(canPreview({ type: 'application/pdf' })).toBe(false)
+  })
+})
+
+describe('extensionLabel', () => {
+  it.each([
+    ['Report.pdf', 'PDF'],
+    ['Essay.docx', 'DOCX'],
+    ['archive.tar.gz', 'GZ'],
+    ['notes.markdown', 'MARK'],
+    ['README', 'FILE'],
+    ['.gitignore', 'FILE'],
+    ['oops.', 'FILE'],
+  ])('%s is labelled %s', (name, label) => {
+    expect(extensionLabel(name)).toBe(label)
   })
 })

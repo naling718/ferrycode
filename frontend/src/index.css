@@ -32,8 +32,20 @@
   --color-signal: #2f55d4;       /* cobalt: actions and focus only */
   --color-signal-hover: #2546b3;
   --color-signal-soft: #e8edfb;  /* the drop area while a file is dragged over it */
-  --color-error: #b42318;        /* red is kept for errors, never decoration */
+  --color-error: #b42318;        /* red is kept for errors and the PDF label, never other decoration */
   --color-error-soft: #fdecea;
+
+  /* File icon labels, one per kind of file, in the colours file managers use (white text on each is 4.5:1 or more) */
+  --color-kind-pdf: #c62828;
+  --color-kind-document: #1a5fb4;
+  --color-kind-spreadsheet: #1e7b45;
+  --color-kind-slides: #c2410c;
+  --color-kind-archive: #a16207;
+  --color-kind-image: #0f766e;
+  --color-kind-video: #6d28d9;
+  --color-kind-audio: #be185d;
+  --color-kind-code: #475569;
+  --color-kind-other: #6b7280;
 
   --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;

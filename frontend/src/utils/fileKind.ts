@@ -30,3 +30,10 @@ export function fileKind(file: Pick<File, 'name' | 'type'>): FileKind {
 export function canPreview(file: Pick<File, 'type'>): boolean {
   return ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/svg+xml'].includes(file.type)
 }
+
+/** The short label on a file icon: the extension in capitals, at most 4 letters, or "FILE" when there is none. */
+export function extensionLabel(name: string): string {
+  const dot = name.lastIndexOf('.')
+  const extension = dot > 0 ? name.slice(dot + 1) : ''
+  return (extension || 'file').slice(0, 4).toUpperCase()
+}

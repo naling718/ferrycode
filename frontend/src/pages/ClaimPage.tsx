@@ -7,7 +7,6 @@ import ErrorMessage from '../components/ErrorMessage'
 import FileIcon from '../components/FileIcon'
 import { CODE_LENGTH, cleanCode } from '../utils/code'
 import { saveFile } from '../utils/download'
-import { fileKind } from '../utils/fileKind'
 import { formatBytes } from '../utils/format'
 
 // The screen says "receive"; the API and this code say "claim" (see the spec's glossary).
@@ -194,7 +193,7 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
       <div className="drop-shadow-sm">
         <div className="ticket-edges animate-print bg-paper px-6 pt-9 pb-10 text-center">
           <div className="flex justify-center">
-            <FileIcon kind={fileKind({ name: info.fileName, type: '' })} />
+            <FileIcon file={{ name: info.fileName, type: '' }} />
           </div>
           {/* tabIndex -1: the heading can take focus from code without becoming a Tab stop */}
           <h2 ref={headingRef} tabIndex={-1} title={info.fileName} className="mt-3 truncate font-semibold outline-none">

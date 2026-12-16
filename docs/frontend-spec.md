@@ -37,7 +37,8 @@ Visible text always uses send and receive. Code keeps the backend's words, so it
 The full direction is in `design/DIRECTION.md`. In short:
 
 - **Idea:** a counter ticket. You hand a file over and get a printed ticket back. Clean and light, with the ticket as the one strong shape.
-- **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors.
+- **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors and the PDF label.
+- **File icons:** our own drawing in the style file managers use: a white page with a folded corner and a coloured label showing the file's extension in capitals (at most 4 letters, "FILE" when there is none). The colour shows the kind: PDF red, documents blue, spreadsheets green, slides orange, archives amber, images teal, video purple, audio pink, code slate, anything else grey (tokens `--color-kind-*`, white text at 4.5:1 or more). 56 px on Send and Receive; History rows start at 40 px. Screen readers hear the kind ("PDF file"), not the label.
 - **Type:** Martian Mono for codes, sizes and the timer (data a person reads or types), Commissioner for everything else. Both self-hosted (OFL), no requests to Google.
 - **The ticket:** white paper with serrated top and bottom edges and dashed tear lines between its parts.
 - **Motion:** the ticket prints down in about 400 ms, Copied ticks. Nothing else moves. With reduced motion, everything appears in place.
@@ -93,7 +94,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 |---|---|
 | Empty | A drop area with a round + icon: "Click to browse or drag a file here to start sending" (a real file input with a visible label; tapping it on a phone opens the file picker). Below it a "One-time code" switch, off by default (D5): off is Unlimited, on is One-time. Send button disabled |
 | Dragging over | The drop area is highlighted |
-| File chosen | The drop area is replaced by the file: a preview for images, otherwise an icon for its type, then name, size and Remove. Send button enabled |
+| File chosen | The drop area is replaced by the file: a preview for images, otherwise its file icon, then name, size and Remove. Send button enabled |
 | Uploading | Button shows "Sending…" and is disabled |
 | Sent | A printed ticket: the code in large monospace letters, the countdown to `expiresAt`, the file name, size and mode, the QR code and the link `<site>/receive/<code>`. Below it "Copy code" and "Send another file". If logged in: "Saved to your history for 7 days." |
 | Expired | When the countdown reaches 0: "This code has expired." and "Send another file" |
