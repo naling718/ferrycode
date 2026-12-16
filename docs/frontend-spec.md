@@ -127,24 +127,27 @@ Acceptance criteria:
 
 | State | What the user sees |
 |---|---|
-| Enter code | A code input and a Find button, enabled at 4 characters |
-| Checking | "Checking…" |
+| Enter code | 4 code boxes (one real input drawn as 4 boxes, so paste and screen readers work). No button: the code is looked up by itself when the 4th character is in |
+| Checking | "Checking…" under the boxes; the field is read-only (keeps the focus) |
 | Found | File name, size, mode ("One-time: this code stops working after you download" or "Unlimited until it expires"), Download button |
 | Downloading | Button shows "Downloading…" and is disabled |
 | Downloaded | "Downloaded <file name>." For One-time: "This code has now been used." For Unlimited: Download stays available |
-| Not found | The backend message, plus: "The code may be wrong, expired, or already used." and a way to enter another code |
-| Error | The message, and a retry |
+| Not found | The backend message, plus: "The code may be wrong, expired, or already used." The code stays in the boxes, with the focus, to be fixed |
+| Error | The message, and a "Try again" button (for 429, 503 or no connection, the code itself may be fine) |
 
 | Edge case | Behaviour |
 |---|---|
 | Lowercase or spaces typed | Uppercased and spaces removed as the user types |
-| Characters not in the code alphabet (I, O, 0, 1, symbols) | Not accepted by the input |
+| Characters not in the code alphabet (I, O, 0, 1, symbols) | Not accepted by the input, and "Codes never use I, O, 0 or 1." appears until the next valid character |
+| The same 4 characters again | Not looked up a second time (each lookup counts against the rate limit) |
+| A pasted code | Cleaned and looked up straight away |
 | Opened from a link `/receive/K7PQ` | The code is filled in and the preview loads by itself. **The download never starts by itself**: for One-time codes that would use the code up, for example when a link preview bot opens the URL |
 | One-time code claimed by someone else between preview and download | The POST returns 404: show the Not found state |
 | 429 | Message shown. Each claim uses 2 of the 10 requests per 5 minutes |
 
 Acceptance criteria:
 - [ ] The input uppercases, strips spaces and rejects characters outside the alphabet
+- [ ] The 4th character starts the lookup by itself, and the same code is never looked up twice
 - [ ] `/receive/K7PQ` fills in the code and shows the preview without downloading
 - [ ] Download saves the file with its original name
 - [ ] One-time: after download the page says the code is used

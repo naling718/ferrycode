@@ -2,7 +2,7 @@
 // Node's own fetch, Request, FormData and File, so requests are built exactly as a browser would.
 import { describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, createApiClient } from './client'
-import { getClaimInfo, shareFile } from './files'
+import { claimFile, getClaimInfo, shareFile } from './files'
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -56,5 +56,26 @@ describe('shareFile', () => {
     const form = await request.formData()
     expect(form.get('mode')).toBe('UNLIMITED')
     expect((form.get('file') as File).name).toBe('a.txt')
+  })
+})
+
+describe('claimFile', () => {
+  it('downloads the file with a POST and returns its bytes', async () => {
+    const { api, fetch } = clientReturning(
+      new Response('file contents', { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+    )
+
+    const blob = await claimFile('K7PQ', api)
+
+    expect(await blob.text()).toBe('file contents')
+    const request = fetch.mock.calls[0][0]
+    expect(request.method).toBe('POST')
+    expect(request.url).toBe('http://api.test/api/v1/file/claim/K7PQ')
+  })
+
+  it("throws the backend's message when the code is no longer valid", async () => {
+    const { api } = clientReturning(jsonResponse(404, { status: 404, error: 'Not Found', message: 'No share found for code K7PQ' }))
+
+    await expect(claimFile('K7PQ', api)).rejects.toEqual(new ApiRequestError(404, 'No share found for code K7PQ'))
   })
 })
