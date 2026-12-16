@@ -37,7 +37,7 @@ Visible text always uses send and receive. Code keeps the backend's words, so it
 The full direction is in `design/DIRECTION.md`. In short:
 
 - **Idea:** a counter ticket. You hand a file over and get a printed ticket back. Clean and light, with the ticket as the one strong shape.
-- **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors and the PDF label.
+- **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors and the PDF label. Amber (`#92400E` on `#FEF3C7`) is for time running out: the countdown pill. The ticket's stub is tinted `#F5F7FA`. Codes and timers use monospace tabular numbers so digits don't shift.
 - **File icons:** our own drawing in the style file managers use: a white page with a folded corner and a coloured label showing the file's extension in capitals (at most 4 letters, "FILE" when there is none). The colour shows the kind: PDF red, documents blue, spreadsheets green, slides orange, archives amber, images teal, video purple, audio pink, code slate, anything else grey (tokens `--color-kind-*`, white text at 4.5:1 or more). 56 px on Send and Receive; History rows start at 40 px. Screen readers hear the kind ("PDF file"), not the label.
 - **Type:** Martian Mono for codes, sizes and the timer (data a person reads or types), Commissioner for everything else. Both self-hosted (OFL), no requests to Google.
 - **The ticket:** white paper with serrated top and bottom edges and dashed tear lines between its parts.
@@ -96,8 +96,8 @@ The full direction is in `design/DIRECTION.md`. In short:
 | Dragging over | The drop area is highlighted |
 | File chosen | The drop area is replaced by the file: a preview for images, otherwise its file icon, then name, size and Remove. Send button enabled |
 | Uploading | Button shows "Sending…" and is disabled |
-| Sent | A printed ticket: the code in large monospace letters, the countdown to `expiresAt`, the file name, size and mode, the QR code and the link `<site>/receive/<code>`. Below it "Copy code" and "Send another file". If logged in: "Saved to your history for 7 days." |
-| Expired | When the countdown reaches 0: "This code has expired." and "Send another file" |
+| Sent | A printed ticket in 2 parts, split by one dashed tear line. **Main ticket** (everything for picking the file up): "Your code" with the countdown as an amber pill beside it; the code in large monospace letters, centred, with a small copy icon just to its right (a ✓ once copied; tooltip and screen-reader name "Copy code"); the link `<site>/receive/<code>` as a bar with its own "Copy" (shown without "https://", and the site name is cut with "…" before `/receive/<code>` ever is); the QR code. **Stub** (grey tint): file icon, name and size on one row, plus a "One-time" tag for One-time codes only. Below the ticket only "Send another file". No "saved to history" note: the file appears in History straight away, and its title says how long files are kept |
+| Expired | When the countdown reaches 0, the ticket keeps its shape: the top shows only "This code has expired." (no code, link or QR code: they would lead nowhere, and the focus moves to the message), the stub below stays as it was so it's clear which file it was for, then "Send another file" |
 | Error | The message, and the chosen file is kept so the user can retry |
 
 | Edge case | Behaviour |
@@ -117,7 +117,8 @@ Acceptance criteria:
 - [ ] The "One-time code" switch is off by default, and the share is sent as Unlimited unless it is turned on
 - [ ] A successful send shows the ticket: code, countdown, file, link and QR code
 - [ ] A chosen image shows a preview; other files show an icon for their type
-- [ ] Copy puts the code on the clipboard and says "Copied"
+- [ ] Copy next to the code copies the code, Copy in the link bar copies the full link, and each says "Copied" (screen readers hear "Copy code" and "Copy link")
+- [ ] A One-time code is marked "One-time" on the stub; an Unlimited code has no mark
 - [ ] The countdown reaches 0 and shows the expired state
 - [ ] Server errors show the backend message and keep the chosen file
 

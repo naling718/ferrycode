@@ -153,8 +153,12 @@ describe('SharePage', () => {
     expect(heading).toHaveFocus()
     expect(screen.getByText('K7PQ')).toBeInTheDocument()
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
-    expect(screen.getByText('Until it expires')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: `${window.location.origin}/receive/K7PQ` })).toBeInTheDocument()
+    expect(screen.getByText('5 B')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Document' })).toBeInTheDocument()
+    // No labels, and no mark for Unlimited, the default.
+    expect(screen.queryByText('Can be received')).not.toBeInTheDocument()
+    expect(screen.queryByText('One-time')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `${window.location.host}/receive/K7PQ` })).toHaveAttribute('href', `${window.location.origin}/receive/K7PQ`)
     expect(screen.getByTitle('QR code for the receive link')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent(/Expires in (10:00|9:59)/)
   })
@@ -172,6 +176,27 @@ describe('SharePage', () => {
     expect(screen.getByRole('img', { name: 'PDF file' })).toBeInTheDocument()
   })
 
+  it('marks a One-time code on the ticket, so the sender knows only one person can receive it', async () => {
+    renderSharePage(fakeApi(shared('ONCE')).api)
+
+    await userEvent.upload(fileInput(), notes)
+    await userEvent.click(screen.getByRole('switch', { name: 'One-time code' }))
+    await userEvent.click(sendButton())
+
+    expect(await screen.findByText('One-time')).toBeInTheDocument()
+  })
+
+  it('copies the link from the bar under the code', async () => {
+    const user = userEvent.setup()
+    renderSharePage(fakeApi(shared()).api)
+
+    await user.upload(fileInput(), notes)
+    await user.click(sendButton())
+    await user.click(await screen.findByRole('button', { name: 'Copy link' }))
+
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/receive/K7PQ`)
+  })
+
   it('copies the code and says Copied', async () => {
     const user = userEvent.setup()
     renderSharePage(fakeApi(shared()).api)
@@ -184,20 +209,29 @@ describe('SharePage', () => {
     expect(await navigator.clipboard.readText()).toBe('K7PQ')
   })
 
-  it('shows the expired state when the countdown reaches 0', async () => {
+  it('when the countdown reaches 0, hides the code, link and QR code but keeps the file stub', async () => {
     // shouldAdvanceTime keeps a slow real clock running too, so user-event and promises still work.
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    renderSharePage(fakeApi(shared()).api)
+    renderSharePage(fakeApi(shared('ONCE')).api)
 
     await user.upload(fileInput(), notes)
+    await user.click(screen.getByRole('switch', { name: 'One-time code' }))
     await user.click(sendButton())
     await screen.findByRole('heading', { name: 'Your code' })
 
     act(() => vi.advanceTimersByTime(10 * 60 * 1000))
 
-    expect(screen.getByRole('heading', { name: 'This code has expired.' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'This code has expired.' })
+    await vi.waitFor(() => expect(heading).toHaveFocus())
     expect(screen.queryByText('K7PQ')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('QR code for the receive link')).not.toBeInTheDocument()
+    // The stub says which file the expired code was for.
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    expect(screen.getByText('5 B')).toBeInTheDocument()
+    expect(screen.getByText('One-time')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Send another file' }))
     expect(sendButton()).toBeDisabled()

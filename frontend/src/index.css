@@ -34,6 +34,9 @@
   --color-signal-soft: #e8edfb;  /* the drop area while a file is dragged over it */
   --color-error: #b42318;        /* red is kept for errors and the PDF label, never other decoration */
   --color-error-soft: #fdecea;
+  --color-stub: #f5f7fa;         /* the ticket's tear-off stub, a shade off the paper */
+  --color-amber-soft: #fef3c7;   /* the countdown pill: time is a warning, not an action, so not cobalt */
+  --color-amber-ink: #92400e;    /* 6.4:1 on amber-soft */
 
   /* File icon labels, one per kind of file, in the colours file managers use (white text on each is 4.5:1 or more) */
   --color-kind-pdf: #c62828;

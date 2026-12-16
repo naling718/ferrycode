@@ -334,7 +334,7 @@ describe('Being logged in', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('sends with the token, says it was saved to history, and asks to log in again when the session ends', async () => {
+  it('sends with the token, and asks to log in again when the session ends', async () => {
     saveToken('jwt-ana', 3600)
     let sends = 0
     const { requests } = renderApp({
@@ -345,7 +345,8 @@ describe('Being logged in', () => {
 
     await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['hi'], 'notes.txt'))
     await userEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(await screen.findByText('Saved to your history for 7 days.')).toBeInTheDocument()
+    // (The sent file then shows in the History list: see HistoryPanel.test.tsx.)
+    await screen.findByRole('heading', { name: 'Your code' })
     const send = requests.find((r) => r.method === 'POST' && r.url.endsWith('/file/share'))
     expect(send?.headers.get('Authorization')).toBe('Bearer jwt-ana')
 
