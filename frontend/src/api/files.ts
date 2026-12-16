@@ -1,6 +1,7 @@
 import { api as defaultApi, unwrap, type ApiClient, type Schemas } from './client'
 
 export type ClaimMode = Schemas['ShareResponse']['mode']
+export type ShareResult = Schemas['ShareResponse']
 
 /** Looks at a share without using it up: name, size and mode. */
 export function getClaimInfo(code: string, api: ApiClient = defaultApi) {

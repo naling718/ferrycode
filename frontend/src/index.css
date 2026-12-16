@@ -1,1 +1,88 @@
 @import "tailwindcss";
+
+/* Fonts are self-hosted (public/fonts, SIL Open Font License), so the app makes no requests to Google.
+   Each file is a variable font: one file covers every weight in its range. Latin letters only;
+   other scripts (for example Chinese file names) fall back to the system font. */
+@font-face {
+  font-family: "Commissioner";
+  src: url("/fonts/commissioner-latin-variable.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fonts/martian-mono-latin-variable.woff2") format("woff2");
+  font-weight: 300 500;
+  font-display: swap;
+}
+
+/* Design tokens: the only place colours and fonts are written down (see docs/frontend-spec.md, Visual design).
+   "--color-*: initial" removes Tailwind's default palette, so classes like bg-blue-600 no longer exist
+   and every component has to use these names. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ground: #eceff3;       /* the counter: cool light grey */
+  --color-paper: #ffffff;        /* cards and the ticket */
+  --color-ink: #15181e;          /* text, 15.4:1 on ground */
+  --color-muted: #5b6270;        /* secondary text, 5.3:1 on ground */
+  --color-line: #c9cfd8;         /* dashed and hairline borders (decorative) */
+  --color-line-strong: #8a93a3;  /* borders that mark a control, 3.1:1 */
+  --color-tab: #dde2e8;          /* the tab bar */
+  --color-signal: #2f55d4;       /* cobalt: actions and focus only */
+  --color-signal-hover: #2546b3;
+  --color-signal-soft: #e8edfb;  /* the drop area while a file is dragged over it */
+  --color-error: #b42318;        /* red is kept for errors, never decoration */
+  --color-error-soft: #fdecea;
+
+  --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-print: print 420ms var(--ease-out-strong) both;
+}
+
+/* The ticket "prints" down out of its top edge. */
+@keyframes print {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-12px); }
+  to { clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+
+@layer base {
+  html, body { overflow-x: clip; }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--color-signal); color: var(--color-white); }
+  input, textarea { caret-color: var(--color-signal); }
+
+  /* One visible focus ring for everything a keyboard can reach. */
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+
+  /* Tailwind 4 gives buttons the default arrow cursor (v3 used the pointer).
+     Bring the pointing hand back for every clickable button, but not for disabled ones. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* People who ask their system for less motion get everything in its final place. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@layer components {
+  /* Ticket paper: serrated top and bottom edges, cut with two repeating triangle masks. */
+  .ticket-edges {
+    --tooth: 8px;
+    mask:
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x,
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x;
+  }
+}
