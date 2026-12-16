@@ -3,11 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App.tsx'
+import AuthProvider from './auth/AuthProvider.tsx'
+import { fakeBackend } from './test/fakeBackend'
 
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <AuthProvider api={fakeBackend({}).api}>
+        <App />
+      </AuthProvider>
     </MemoryRouter>,
   )
 }

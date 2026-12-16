@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ApiRequestError, api as defaultApi, type ApiClient } from '../api/client'
 import { shareFile, type ShareResult } from '../api/files'
+import { getToken } from '../api/tokenStore'
 import CopyButton from '../components/CopyButton'
 import Countdown from '../components/Countdown'
 import ErrorMessage from '../components/ErrorMessage'
@@ -31,7 +32,7 @@ const secondaryButton =
  * What the ticket shows: the backend's response, plus the file's name and size, which the response
  * doesn't repeat. This is screen state, not an API type; the API part stays the generated ShareResult.
  */
-export type SentFile = { share: ShareResult; fileName: string; size: number }
+export type SentFile = { share: ShareResult; fileName: string; size: number; savedToHistory: boolean }
 
 type Props = {
   /** The last send. Kept by App, so it survives switching to the Receive tab and back. */
@@ -72,8 +73,10 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
     setSharing(true)
     setError(null)
     try {
+      // Logged in at the moment of sending = the request carried a token = the backend saved it to History.
+      const savedToHistory = getToken() !== null
       const share = await shareFile(file, oneTime ? 'ONCE' : 'UNLIMITED', api)
-      onResult({ share, fileName: file.name, size: file.size })
+      onResult({ share, fileName: file.name, size: file.size, savedToHistory })
       setJustShared(true)
       setFile(null)
     } catch (e) {
@@ -246,6 +249,8 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
           </a>
         </div>
       </div>
+
+      {sent.savedToHistory && <p className="text-center text-sm text-muted">Saved to your history for 7 days.</p>}
 
       <div className="grid grid-cols-2 gap-3">
         <CopyButton text={share.claimCode} className={primaryButton} />

@@ -9,6 +9,7 @@
 - Place route-level views in `frontend/src/pages/`.
 - Place reusable UI pieces in `frontend/src/components/`.
 - Route all backend requests through `frontend/src/api/` using our typed client.
+- Place app-wide state that isn't a screen or a UI piece (for example the login state) in `frontend/src/auth/`.
 
 ## API Contract Rule
 - The backend is the single source of truth. Always use the generated types from `frontend/src/api/schema.d.ts`.

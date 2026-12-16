@@ -11,7 +11,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 - The top: 
   - top left: FlashShare (brand name)
   - top right: 
-    - haven't logged in: "Log in / Sign up", which opens the Log in dialog (section 3)
+    - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to send or receive; the only way in is "Log in to save your file history" at the bottom
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
 - The middle:
   - first line (tab): Send file, Receive file. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
@@ -71,7 +71,8 @@ The full direction is in `design/DIRECTION.md`. In short:
 
 ## Rules for every screen
 
-- **Errors:** show `ApiRequestError.message` in an element with `role="alert"`. Status 0 means the server could not be reached (the message already says so).
+- **Errors:** show `ApiRequestError.message` as plain red text (no box) in an element with `role="alert"`. Status 0 means the server could not be reached (the message already says so).
+- **Form fields:** each field's problem is shown under it in red text, with a red border and `aria-invalid`. A field is checked when the user leaves it, then live on every keystroke, so the message disappears as soon as it is fixed. Submitting shows every problem and moves the focus to the first one, without sending. Messages: "Email is required.", "Enter a valid email address.", "Password is required.", "Password must be 8 to 72 characters." (Sign up only), "Passwords don't match."
 - **Loading:** while a request runs, its button is disabled and its label changes (for example "Sharing…"). No double submits.
 - **Session expired:** any 401 on a call that sent a token clears the token and opens the Log in dialog with the message "Your session expired. Please log in again."
 - **Startup:** if a token is stored, call `GET /api/v1/me` to get the email. A 401 clears the token.
@@ -157,7 +158,7 @@ Acceptance criteria:
 
 **Purpose:** log in or create an account without leaving the page, so a file being shared or claimed is not lost.
 
-The dialog opens from "Log in / Sign up" at the top right or from "Log in to save your file history" at the bottom. It has no URL of its own. It always opens on the Log in form, and the two forms switch inside the dialog:
+The dialog opens from "Log in to save your file history" at the bottom (there is no login button at the top), or by itself when a session expires. It has no URL of its own. It always opens on the Log in form, and the two forms switch inside the dialog:
 - Under the Log in form: "Don't have an account? Sign up"
 - Under the Sign up form: "Already have an account? Log in"
 
@@ -176,11 +177,13 @@ Dialog behaviour:
 
 | State | What the user sees |
 |---|---|
-| Form | Email, password, Log in button, "Don't have an account? Sign up" |
+| Form | Email, password with a "Show password" eye button, Log in button, "Don't have an account? Sign up" |
 | Submitting | "Logging in…", button disabled |
 | Error | The message (for example "Invalid email or password"). The email stays filled in, the password is cleared |
 
 On success: store the token (D1), close the dialog, show the email at the top right and the History list at the bottom.
+
+The token is added to every request by the API client (a middleware), so Send and Receive are saved to History without code of their own. A 401 on a request that carried a token clears it (the session expired rule). At startup, a stored token that the backend refuses logs out quietly, without the session expired message.
 
 ### 3b. Sign up form
 
@@ -188,21 +191,24 @@ On success: store the token (D1), close the dialog, show the email at the top ri
 
 | State | What the user sees |
 |---|---|
-| Form | Email, password with the hint "8 to 72 characters", Create account button, "Already have an account? Log in" |
+| Form | Email, password with the hint "8 to 72 characters", Confirm password, Create account button, "Already have an account? Log in". One eye button shows or hides both password fields |
 | Submitting | "Creating account…", button disabled |
-| Error | The message. For 409 ("Email is already registered"), the "Log in" link switches to the Log in form with the email kept |
+| Error | The message. For 409 ("Email is already registered"), "Log in instead" switches to the Log in form with the email kept. Both password fields are cleared |
+| Passwords don't match | "Passwords don't match", nothing sent |
 
 ### 3c. Log out
 
-From the menu on the email: forget the token, stay on the page. The top right shows "Log in / Sign up" again and the bottom shows "Log in to save your file history".
+From the menu on the email: forget the token, stay on the page. With a mouse, hovering opens the menu and the click that usually follows keeps it open (a second click closes it); on touch screens a tap opens it. The top right is empty again and the bottom shows "Log in to save your file history".
 
 Acceptance criteria:
-- [ ] "Log in / Sign up" and "Log in to save your file history" both open the dialog on the Log in form
+- [ ] Logged out, there is no login button at the top; "Log in to save your file history" opens the dialog on the Log in form
 - [ ] "Sign up" and "Log in" links switch forms inside the dialog and keep the email
 - [ ] Escape closes the dialog and the focus returns to the button that opened it
 - [ ] A share result on the page is still there after the dialog closes
 - [ ] Wrong credentials show the backend message and clear the password
 - [ ] A password shorter than 8 characters is rejected before sending
+- [ ] Passwords that don't match are rejected before sending
+- [ ] The eye button shows and hides the password (both fields on Sign up)
 - [ ] 409 shows the message, and "Log in" switches to the Log in form
 - [ ] Log in or sign up success closes the dialog and shows the email and History
 - [ ] Log out forgets the token and shows the logged-out top bar and bottom area
