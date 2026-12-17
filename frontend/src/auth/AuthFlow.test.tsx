@@ -29,6 +29,8 @@ function renderApp(routes: Parameters<typeof fakeBackend>[0] = {}) {
 const dialog = () => screen.getByRole('dialog')
 const emailField = () => within(dialog()).getByLabelText('Email')
 const passwordField = () => within(dialog()).getByLabelText('Password')
+/** The toast area: the page's status region that isn't inside the dialog or the History list. */
+const toast = () => screen.getAllByRole('status').find((element) => !element.closest('dialog, section'))!
 const loginPrompt = () => screen.getByRole('button', { name: 'Log in to save your history.' })
 const openDialog = () => userEvent.click(loginPrompt())
 const confirmField = () => within(dialog()).getByLabelText('Confirm password')
@@ -137,6 +139,7 @@ describe('Logging in', () => {
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(toast()).toHaveTextContent('Logged in as ana@example.com')
     expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
     expect(getToken()).toBe('jwt-ana')
     // GET /me carried the new token.
@@ -155,6 +158,7 @@ describe('Logging in', () => {
     expect(passwordField()).toHaveValue('')
     expect(emailField()).toHaveValue('ana@example.com')
     expect(getToken()).toBeNull()
+    expect(toast()).toBeEmptyDOMElement() // no "Logged in" news after a failure
   })
 
   it('can show the password while typing it', async () => {
@@ -266,6 +270,7 @@ describe('Signing up', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
+    expect(toast()).toHaveTextContent("Account created. You're logged in.")
     // Then the History list loads; only the sign-up order matters here.
     expect(requests.map((r) => new URL(r.url).pathname).slice(0, 3)).toEqual(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/me'])
   })
@@ -299,6 +304,7 @@ describe('Being logged in', () => {
     expect(loginPrompt()).toBeInTheDocument()
     expect(within(screen.getByRole('banner')).queryByRole('button')).not.toBeInTheDocument()
     expect(getToken()).toBeNull()
+    expect(toast()).toHaveTextContent('Logged out')
   })
 
   it('opens the menu on hover with a mouse, and the click that follows keeps it open', async () => {

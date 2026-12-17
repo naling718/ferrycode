@@ -78,7 +78,7 @@ describe('HistoryPanel', () => {
   it('shows loading, then the empty state', async () => {
     renderPanel({ 'GET /api/v1/me/history': history() })
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Loading your history…')
+    expect(await screen.findByText('Loading your history…')).toHaveAttribute('role', 'status')
     expect(
       await screen.findByText('Nothing here yet. Files you share or receive while logged in will appear here.'),
     ).toBeInTheDocument()

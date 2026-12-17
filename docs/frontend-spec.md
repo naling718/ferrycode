@@ -188,6 +188,8 @@ Dialog behaviour:
 
 On success: store the token (D1), close the dialog, show the email at the top right and the History list at the bottom.
 
+**Toast** (feedback after the account changes): a dark pill at the bottom centre says "Logged in as <email>", "Account created. You're logged in." or "Logged out". It fades in, closes by itself after 4 seconds (the timer pauses while the mouse is over it) and has a × to close it early. It sits in an always-present `role="status"` area, so screen readers announce it without the focus moving. Nothing is shown after a failed log in or sign up: the dialog shows the error instead.
+
 The token is added to every request by the API client (a middleware), so Share and Receive are saved to History without code of their own. A 401 on a request that carried a token clears it (the session expired rule). At startup, a stored token that the backend refuses logs out quietly, without the session expired message.
 
 ### 3b. Sign up form
@@ -217,6 +219,7 @@ Acceptance criteria:
 - [ ] 409 shows the message, and "Log in" switches to the Log in form
 - [ ] Log in or sign up success closes the dialog and shows the email and History
 - [ ] Log out forgets the token and shows the logged-out top bar and bottom area
+- [ ] A toast confirms log in ("Logged in as <email>"), sign up and log out, and closes by itself after 4 seconds
 
 ## 4. History (bottom of the home page, under both tabs)
 
