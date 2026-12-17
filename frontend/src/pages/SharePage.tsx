@@ -191,7 +191,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
             <TicketStub sent={sent} />
           </div>
         </div>
-        <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Share another file</button>
+        <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Share another file</button>
       </div>
     )
   }
@@ -249,7 +249,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
         </div>
       </div>
 
-      <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Share another file</button>
+      <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Share another file</button>
     </div>
   )
 }
