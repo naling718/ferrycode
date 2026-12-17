@@ -161,6 +161,19 @@ describe('Logging in', () => {
     expect(toast()).toBeEmptyDOMElement() // no "Logged in" news after a failure
   })
 
+  it('removes the error as soon as the user types again, so it never looks like the answer to the next try', async () => {
+    renderApp({ 'POST /api/v1/auth/login': () => apiError(401, 'Invalid email or password') })
+    await openDialog()
+
+    await userEvent.type(emailField(), 'ana@example.com')
+    await userEvent.type(passwordField(), 'wrong-password')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Log in' }))
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Invalid email or password')
+
+    await userEvent.type(passwordField(), 'x')
+    expect(within(dialog()).queryByText('Invalid email or password')).not.toBeInTheDocument()
+  })
+
   it('can show the password while typing it', async () => {
     renderApp()
     await openDialog()
