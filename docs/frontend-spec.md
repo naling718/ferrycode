@@ -15,7 +15,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
 - The middle:
   - first line (tab): Share file, Receive file. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
-  - below: the Share and Receive features area. A share result stays when the user switches tabs and back
+  - below: the Share and Receive features area. A share result stays when the user switches tabs and back, and after a refresh (D7)
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
   - haven't logged in: only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title, no box), which opens the same dialog
@@ -70,6 +70,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
 | D5 | Default claim mode | **Unlimited**: the "Expires after one use" checkbox is unticked by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
 | D6 | Telling shared and received files apart in History | **An arrow and a word on each row** (↗ Shared, ↙ Received), not tabs (All / Shared / Received) | History only holds 7 days, so the list is usually short and one glance down the arrows is enough. Tabs add a control that is rarely needed, make the area heavier, and hide half the files, which can look like something is missing. If lists often grow past about 15 rows, tabs can be added later without changing the rows. |
+| D7 | Keeping the last share across a refresh | **sessionStorage** (`flashshare.lastShare`), the same as the token (D1). An expired ticket is kept too, and shown as expired, until "Share another file" | A refresh would otherwise lose the code while it still works. sessionStorage is cleared when the tab or browser closes, so the next person on a shared computer never sees it. localStorage would keep it after closing; the code in the address (`/shared/K7PQ`) would put it in the browser history. The stored value is checked field by field, and a broken one counts as nothing. |
 
 ## Rules for every screen
 
@@ -121,6 +122,7 @@ Acceptance criteria:
 - [ ] Copy next to the code copies the code, Copy in the link bar copies the full link, and each says "Copied" (screen readers hear "Copy code" and "Copy link")
 - [ ] A One-time code is marked "One-time" on the stub; an Unlimited code has no mark
 - [ ] The countdown reaches 0 and shows the expired state
+- [ ] After a refresh, the last ticket is shown again (expired ones as expired) until "Share another file" or the tab closes (D7)
 - [ ] Server errors show the backend message and keep the chosen file
 
 ## 2. Receive (`/receive` and `/receive/:code`)

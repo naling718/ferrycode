@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ApiRequestError, api as defaultApi, type ApiClient } from '../api/client'
-import { shareFile, type ShareResult } from '../api/files'
+import { shareFile } from '../api/files'
 import CopyButton from '../components/CopyButton'
 import Countdown from '../components/Countdown'
 import ErrorMessage from '../components/ErrorMessage'
 import FileDropZone from '../components/FileDropZone'
 import FileIcon from '../components/FileIcon'
 import FilePreview from '../components/FilePreview'
+import type { SentFile } from '../share/sentStore'
 import { formatBytes } from '../utils/format'
 
 // The screen says "send"; the API and this code say "share" (see the spec's glossary).
@@ -28,11 +29,6 @@ const primaryButton =
 const secondaryButton =
   'min-h-12 rounded-xl border-[1.5px] border-line-strong px-5 font-semibold text-ink transition-colors hover:bg-paper'
 
-/**
- * What the ticket shows: the backend's response, plus the file's name and size, which the response
- * doesn't repeat. This is screen state, not an API type; the API part stays the generated ShareResult.
- */
-export type SentFile = { share: ShareResult; fileName: string; size: number }
 
 type Props = {
   /** The last send. Kept by App, so it survives switching to the Receive tab and back. */

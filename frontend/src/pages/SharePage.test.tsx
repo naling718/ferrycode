@@ -7,7 +7,8 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApiClient, type ApiClient } from '../api/client'
 import type { ShareResult } from '../api/files'
-import SharePage, { type SentFile } from './SharePage'
+import type { SentFile } from '../share/sentStore'
+import SharePage from './SharePage'
 
 const notes = new File(['hello'], 'notes.txt', { type: 'text/plain' })
 

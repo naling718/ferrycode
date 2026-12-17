@@ -4,7 +4,8 @@ import type { ApiClient } from './api/client'
 import HistoryPanel from './components/HistoryPanel.tsx'
 import UserMenu from './components/UserMenu.tsx'
 import ClaimPage from './pages/ClaimPage.tsx'
-import SharePage, { type SentFile } from './pages/SharePage.tsx'
+import SharePage from './pages/SharePage.tsx'
+import { loadSent, saveSent, type SentFile } from './share/sentStore'
 
 // The two tabs are real links, so /receive/<code> links and QR codes open the Receive tab,
 // and refresh and Back keep the tab. They are only styled as tabs.
@@ -16,14 +17,18 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 
 /** api: tests pass a client with a fake backend; the app itself uses the default client. */
 export default function App({ api }: { api?: ApiClient }) {
-  // Kept here, above the tabs, so a send result survives switching to Receive and back.
-  const [shareResult, setShareResult] = useState<SentFile | null>(null)
+  // Kept here, above the tabs, so a share result survives switching to Receive and back,
+  // and in sessionStorage, so it survives a refresh too (D7).
+  // useState(loadSent), not useState(loadSent()): React calls the function only on the first render,
+  // instead of reading sessionStorage again on every render.
+  const [shareResult, setShareResult] = useState<SentFile | null>(loadSent)
   // Goes up after every send and every receive, which tells the History list to reload.
   const [historyVersion, setHistoryVersion] = useState(0)
   const historyChanged = () => setHistoryVersion((n) => n + 1)
 
   function handleShareResult(result: SentFile | null) {
     setShareResult(result)
+    saveSent(result) // null ("Share another file") clears it
     if (result) historyChanged() // null is "Share another file", which adds nothing to the history
   }
 
