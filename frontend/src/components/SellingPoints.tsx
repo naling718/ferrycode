@@ -4,7 +4,7 @@
 const POINTS = [
   {
     title: 'Skip the email-to-yourself',
-    text: 'No signing in to email or chat apps, no adding contacts. Just a code.',
+    text: 'No signing in to email or chat apps, no adding contacts.',
     // a laptop
     icon: (
       <>
@@ -28,7 +28,7 @@ const POINTS = [
   },
   {
     title: 'Gone in 10 minutes',
-    text: 'The code stops working after 10 minutes, or after one download if you choose.',
+    text: 'The code stops working after 10 minutes.',
     // a stopwatch
     icon: (
       <>
@@ -39,12 +39,12 @@ const POINTS = [
   },
 ]
 
-/** Why FlashShare: three points under the tool, side by side on wide screens and stacked on phones; the icon sits left of its words. */
+/** Why Ferrycode: three points under the tool, side by side on wide screens and stacked on phones; the icon sits left of its words. */
 export default function SellingPoints() {
   return (
     <section aria-labelledby="why-heading" className="mx-auto mt-12 max-w-4xl">
       {/* Read out by screen readers as the section's title; on screen the three points speak for themselves. */}
-      <h2 id="why-heading" className="sr-only">Why FlashShare</h2>
+      <h2 id="why-heading" className="sr-only">Why Ferrycode</h2>
       <ul className="grid gap-6 sm:grid-cols-3">
         {POINTS.map((point) => (
           <li key={point.title} className="flex items-center gap-3.5">

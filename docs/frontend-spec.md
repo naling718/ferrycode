@@ -1,4 +1,4 @@
-# FlashShare frontend spec
+# Ferrycode frontend spec
 
 Status: **Confirmed**. 
 
@@ -9,7 +9,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 ## Layout
 - The top: 
-  - top left: the brand mark (the cobalt ticket with a bolt, the same as the favicon) and FlashShare
+  - top left: the brand mark (the cobalt ticket with a bolt, the same as the favicon) and Ferrycode
   - top right: 
     - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to share or receive; the only way in is "Log in to save your history." at the bottom
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
@@ -17,10 +17,10 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 - The middle:
   - first line (tab): Share file (↑), Receive file (↓). The selected tab is a raised white button with a border and shadow; the other lights up on hover, so both clearly read as buttons. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
   - below: the Share and Receive features area. A share result stays when the user switches tabs and back, and after a refresh (D7)
-- Under the tool, three selling points (a section titled "Why FlashShare" for screen readers), side by side on wide screens and stacked on phones, each with a small cobalt line icon on a white tile, to the left of its words and vertically centred on them:
-  - **Skip the email-to-yourself**: No signing in to email or chat apps, no adding contacts. Just a code. (laptop icon)
+- Under the tool, three selling points (a section titled "Why Ferrycode" for screen readers), side by side on wide screens and stacked on phones, each with a small cobalt line icon on a white tile, to the left of its words and vertically centred on them:
+  - **Skip the email-to-yourself**: No signing in to email or chat apps, no adding contacts. (laptop icon)
   - **Easy to receive**: Type 4 characters, scan the QR code, or open the link. (QR icon)
-  - **Gone in 10 minutes**: The code stops working after 10 minutes, or after one download if you choose. (stopwatch icon)
+  - **Gone in 10 minutes**: The code stops working after 10 minutes. (stopwatch icon)
   Every claim must be true of the backend. It says "the code stops working", never "the file is deleted": a logged-in sender's file stays in History for 7 days.
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
@@ -77,7 +77,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
 | D5 | Default claim mode | **Unlimited**: the "Expires after one use" checkbox is unticked by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
 | D6 | Telling shared and received files apart in History | **An arrow and a word on each row** (↗ Shared, ↙ Received), not tabs (All / Shared / Received) | History only holds 7 days, so the list is usually short and one glance down the arrows is enough. Tabs add a control that is rarely needed, make the area heavier, and hide half the files, which can look like something is missing. If lists often grow past about 15 rows, tabs can be added later without changing the rows. |
-| D7 | Keeping the last share across a refresh | **sessionStorage** (`flashshare.lastShare`), the same as the token (D1). An expired ticket is kept too, and shown as expired, until "Share another file" | A refresh would otherwise lose the code while it still works. sessionStorage is cleared when the tab or browser closes, so the next person on a shared computer never sees it. localStorage would keep it after closing; the code in the address (`/shared/K7PQ`) would put it in the browser history. The stored value is checked field by field, and a broken one counts as nothing. |
+| D7 | Keeping the last share across a refresh | **sessionStorage** (`ferrycode.lastShare`), the same as the token (D1). An expired ticket is kept too, and shown as expired, until "Share another file" | A refresh would otherwise lose the code while it still works. sessionStorage is cleared when the tab or browser closes, so the next person on a shared computer never sees it. localStorage would keep it after closing; the code in the address (`/shared/K7PQ`) would put it in the browser history. The stored value is checked field by field, and a broken one counts as nothing. |
 
 ## Rules for every screen
 
