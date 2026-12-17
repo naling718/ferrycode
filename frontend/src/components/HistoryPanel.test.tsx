@@ -69,7 +69,7 @@ describe('HistoryPanel', () => {
   it('offers only a log-in link when logged out: no title, no list, no request', async () => {
     const { requests } = renderPanel({}, { loggedIn: false })
 
-    expect(await screen.findByRole('button', { name: 'Log in to save your file history' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Log in to save your history.' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'History' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Files are kept for 7 days/)).not.toBeInTheDocument()
     expect(requests).toHaveLength(0)

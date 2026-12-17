@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ApiRequestError, api as defaultApi, type ApiClient } from '../api/client'
 import { shareFile, type ShareResult } from '../api/files'
@@ -51,7 +51,6 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
   // True after Remove or "Share another file", so the drop area gets the focus when it comes back.
   const [focusDropZone, setFocusDropZone] = useState(false)
   const shareButtonRef = useRef<HTMLButtonElement>(null)
-  const switchId = useId()
 
   // The drop area disappears when a file is chosen, and the focus would go with it.
   // Move it to Share, the next step. (After a failed send the file doesn't change, so this doesn't rerun.)
@@ -115,29 +114,22 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
             <FileDropZone onFiles={chooseFiles} disabled={sharing} autoFocus={focusDropZone} />
           )}
 
-          <div className="flex items-center justify-between gap-4 rounded-2xl bg-paper px-5 py-4 shadow-sm">
-            <label htmlFor={switchId} className="font-semibold">Expires after one use</label>
-            {/* role="switch" + aria-checked: read out as "Expires after one use, switch, off". Space toggles it.
-                The button is 44 px tall for fingers; the track drawn inside it is smaller. */}
-            <button
-              id={switchId}
-              type="button"
-              role="switch"
-              aria-checked={oneTime}
-              onClick={() => setOneTime(!oneTime)}
-              className="grid h-11 w-14 shrink-0 place-items-center rounded-full"
-            >
-              <span className={`relative h-7 w-12 rounded-full transition-colors ${oneTime ? 'bg-signal' : 'bg-line-strong'}`}>
-                <span
-                  className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${oneTime ? 'translate-x-5' : ''}`}
-                />
-              </span>
-            </button>
-          </div>
+          {/* A checkbox, not a switch: switches are for settings that act at once, and this option only applies
+              when Share is pressed. It is centred above the Share button (w-fit: only as wide as the box and its words).
+              The label wraps the box, so clicking the words ticks it too. */}
+          <label className="mx-auto flex w-fit cursor-pointer items-center gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={oneTime}
+              onChange={(event) => setOneTime(event.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-signal"
+            />
+            Expires after one use
+          </label>
 
           <ErrorMessage message={error} />
 
-          <button ref={shareButtonRef} type="submit" disabled={!file || sharing} className={`w-full ${primaryButton}`}>
+          <button ref={shareButtonRef} type="submit" disabled={!file || sharing} className={`mx-auto block w-full max-w-sm ${primaryButton}`}>
             {sharing ? 'Sharing…' : 'Share'}
           </button>
         </form>
@@ -236,7 +228,8 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
               </div>
             </div>
 
-            <div className="mt-5 flex items-stretch overflow-hidden rounded-lg border border-line">
+            {/* Centred at the same narrower width as the Share button (max-w-sm); full width on phones. */}
+            <div className="mx-auto mt-5 flex max-w-sm items-stretch overflow-hidden rounded-lg border border-line">
               {/* The address is cut with "…" when space runs out, but "/receive/CODE" never is: the code is the part that matters.
                   "https://" is left out on screen only; the copied link and the QR code keep it. */}
               <a href={link} className="flex min-w-0 flex-1 px-3 py-2.5 font-mono text-xs text-signal underline-offset-4 hover:underline">

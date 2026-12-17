@@ -10,7 +10,7 @@ import SharePage, { type SentFile } from './pages/SharePage.tsx'
 // and refresh and Back keep the tab. They are only styled as tabs.
 // (The UI says send and receive; the code keeps the API's words, share and claim. See the spec's glossary.)
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors ${
+  `flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-base font-semibold transition-colors ${
     isActive ? 'bg-paper text-ink shadow-sm' : 'text-muted hover:text-ink'
   }`
 

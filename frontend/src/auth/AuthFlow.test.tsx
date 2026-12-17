@@ -29,7 +29,7 @@ function renderApp(routes: Parameters<typeof fakeBackend>[0] = {}) {
 const dialog = () => screen.getByRole('dialog')
 const emailField = () => within(dialog()).getByLabelText('Email')
 const passwordField = () => within(dialog()).getByLabelText('Password')
-const loginPrompt = () => screen.getByRole('button', { name: 'Log in to save your file history' })
+const loginPrompt = () => screen.getByRole('button', { name: 'Log in to save your history.' })
 const openDialog = () => userEvent.click(loginPrompt())
 const confirmField = () => within(dialog()).getByLabelText('Confirm password')
 
@@ -330,7 +330,7 @@ describe('Being logged in', () => {
     saveToken('jwt-old', 3600)
     renderApp({ 'GET /api/v1/me': () => apiError(401, 'Login required') })
 
-    expect(await screen.findByRole('button', { name: 'Log in to save your file history' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Log in to save your history.' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

@@ -118,14 +118,14 @@ describe('SharePage', () => {
     expect(sendButton()).toBeDisabled()
   })
 
-  it('sends Unlimited unless the One-time code switch is turned on', async () => {
+  it('sends Unlimited unless "Expires after one use" is ticked', async () => {
     const { api, requests } = fakeApi(shared('ONCE'))
     renderSharePage(api)
-    const toggle = screen.getByRole('switch', { name: 'Expires after one use' })
-    expect(toggle).not.toBeChecked()
+    const checkbox = screen.getByRole('checkbox', { name: 'Expires after one use' })
+    expect(checkbox).not.toBeChecked()
 
-    await userEvent.click(toggle)
-    expect(toggle).toBeChecked()
+    await userEvent.click(checkbox)
+    expect(checkbox).toBeChecked()
     await userEvent.upload(fileInput(), readableNotes)
     await userEvent.click(sendButton())
 
@@ -180,7 +180,7 @@ describe('SharePage', () => {
     renderSharePage(fakeApi(shared('ONCE')).api)
 
     await userEvent.upload(fileInput(), notes)
-    await userEvent.click(screen.getByRole('switch', { name: 'Expires after one use' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Expires after one use' }))
     await userEvent.click(sendButton())
 
     expect(await screen.findByText('One-time')).toBeInTheDocument()
@@ -216,7 +216,7 @@ describe('SharePage', () => {
     renderSharePage(fakeApi(shared('ONCE')).api)
 
     await user.upload(fileInput(), notes)
-    await user.click(screen.getByRole('switch', { name: 'Expires after one use' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Expires after one use' }))
     await user.click(sendButton())
     await screen.findByRole('heading', { name: 'Your code' })
 

@@ -208,7 +208,11 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
           </h2>
           <p className="font-mono text-sm text-muted tabular-nums">{formatBytes(info.size)}</p>
 
-          <div aria-hidden="true" className="-mx-6 my-6 border-t-[1.5px] border-dashed border-line" />
+          {/* Below the tear line only when there is something to say: the download result, or the One-time warning.
+              Unlimited is the normal case and needs no note. */}
+          {(downloaded || info.mode === 'ONCE') && (
+            <div aria-hidden="true" className="-mx-6 my-6 border-t-[1.5px] border-dashed border-line" />
+          )}
 
           {downloaded ? (
             // role="status": screen readers announce it without interrupting.
@@ -217,9 +221,7 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
               {usedUp && <p className="text-sm text-muted">This code has now been used.</p>}
             </div>
           ) : (
-            <p className="text-sm text-muted">
-              {info.mode === 'ONCE' ? 'One-time: this code stops working after you download.' : 'Unlimited until it expires.'}
-            </p>
+            info.mode === 'ONCE' && <p className="text-sm text-muted">One-time: this code stops working after you download.</p>
           )}
         </div>
       </div>

@@ -11,14 +11,14 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 - The top: 
   - top left: FlashShare (brand name)
   - top right: 
-    - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to share or receive; the only way in is "Log in to save your file history" at the bottom
+    - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to share or receive; the only way in is "Log in to save your history." at the bottom
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
 - The middle:
   - first line (tab): Share file, Receive file. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
   - below: the Share and Receive features area. A share result stays when the user switches tabs and back
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
-  - haven't logged in: only the text link "Log in to save your file history" (no title, no box), which opens the same dialog
+  - haven't logged in: only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title, no box), which opens the same dialog
 - There is only one page. Log in and Sign up are forms in a dialog over it, not pages.
 
 
@@ -68,7 +68,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 | D2 | How downloads work | `fetch` the file as a Blob, then save it through a temporary object URL and an `<a download>` click | `POST /claim` and the authenticated history download cannot be done by a plain link (a link can't send POST or an `Authorization` header). Up to 50 MB in memory is acceptable. |
 | D3 | QR code | Add the `qrcode.react` library | Generating QR codes by hand is not worth it. It renders an SVG, no network calls. |
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
-| D5 | Default claim mode | **Unlimited**: the "Expires after one use" switch is off by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
+| D5 | Default claim mode | **Unlimited**: the "Expires after one use" checkbox is unticked by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
 | D6 | Telling shared and received files apart in History | **An arrow and a word on each row** (↗ Shared, ↙ Received), not tabs (All / Shared / Received) | History only holds 7 days, so the list is usually short and one glance down the arrows is enough. Tabs add a control that is rarely needed, make the area heavier, and hide half the files, which can look like something is missing. If lists often grow past about 15 rows, tabs can be added later without changing the rows. |
 
 ## Rules for every screen
@@ -93,11 +93,11 @@ The full direction is in `design/DIRECTION.md`. In short:
 
 | State | What the user sees |
 |---|---|
-| Empty | A drop area with a round + icon: "Click to upload or drag a file here"; hovering anywhere on the dashed box tints all of it pale cobalt, like dragging a file over it (a real file input with a visible label; tapping it on a phone opens the file picker). Below it a "One-time code" switch, off by default (D5): off is Unlimited, on is One-time. Send button disabled |
+| Empty | A drop area with a round + icon: "Click to upload or drag a file here"; hovering anywhere on the dashed box tints all of it pale cobalt, like dragging a file over it (a real file input with a visible label; tapping it on a phone opens the file picker). Below it an "Expires after one use" checkbox, unticked by default (D5): unticked is Unlimited, ticked is One-time. Share button disabled. The checkbox is centred above the Share button, which has a narrower, centred width (at most 384 px; full width on phones); the checkbox label is small (14 px), smaller than the 16 px tabs. It is a checkbox, not a switch: switches are for settings that act at once, and this option only applies when Share is pressed. |
 | Dragging over | The drop area is highlighted |
 | File chosen | The drop area is replaced by the file: a preview for images, otherwise its file icon, then name, size and Remove. Share button enabled |
 | Uploading | Button shows "Sharing…" and is disabled |
-| Shared | A printed ticket in 2 parts, split by one dashed tear line. **Main ticket** (everything for picking the file up): "Your code" with the countdown as an amber pill beside it; the code in large monospace letters, centred, with a small copy icon just to its right (a ✓ once copied; tooltip and screen-reader name "Copy code"); the link `<site>/receive/<code>` as a bar with its own "Copy" (shown without "https://", and the site name is cut with "…" before `/receive/<code>` ever is); the QR code. **Stub** (grey tint): file icon, name and size on one row, plus a "One-time" tag for One-time codes only. Below the ticket only "Share another file". No "saved to history" note: the file appears in History straight away, and its title says how long files are kept |
+| Shared | A printed ticket in 2 parts, split by one dashed tear line. **Main ticket** (everything for picking the file up): "Your code" with the countdown as an amber pill beside it; the code in large monospace letters, centred, with a small copy icon just to its right (a ✓ once copied; tooltip and screen-reader name "Copy code"); the link `<site>/receive/<code>` as a bar with its own "Copy", centred at the Share button's narrower width (at most 384 px) (shown without "https://", and the site name is cut with "…" before `/receive/<code>` ever is); the QR code. **Stub** (grey tint): file icon, name and size on one row, plus a "One-time" tag for One-time codes only. Below the ticket only "Share another file". No "saved to history" note: the file appears in History straight away, and its title says how long files are kept |
 | Expired | When the countdown reaches 0, the ticket keeps its shape: the top shows only "This code has expired." (no code, link or QR code: they would lead nowhere, and the focus moves to the message), the stub below stays as it was so it's clear which file it was for, then "Share another file" |
 | Error | The message, and the chosen file is kept so the user can retry |
 
@@ -115,7 +115,7 @@ Acceptance criteria:
 - [ ] Files over 50 MB and empty files are rejected without a request
 - [ ] Dropping a file selects it, like choosing one
 - [ ] Dropping several files shows "Drop one file at a time"
-- [ ] The "Expires after one use" switch (no description under it) is off by default, and the share is sent as Unlimited unless it is turned on
+- [ ] The "Expires after one use" checkbox (no description) is off by default, and the share is sent as Unlimited unless it is turned on
 - [ ] A successful share shows the ticket: code, countdown, file, link and QR code
 - [ ] A chosen image shows a preview; other files show an icon for their type
 - [ ] Copy next to the code copies the code, Copy in the link bar copies the full link, and each says "Copied" (screen readers hear "Copy code" and "Copy link")
@@ -133,7 +133,7 @@ Acceptance criteria:
 |---|---|
 | Enter code | 4 code boxes (one real input drawn as 4 boxes, so paste and screen readers work). No button: the code is looked up by itself when the 4th character is in |
 | Checking | "Checking…" under the boxes; the field is read-only (keeps the focus) |
-| Found | File name, size, mode ("One-time: this code stops working after you download" or "Unlimited until it expires"), Download button |
+| Found | File name, size, for One-time codes the note "One-time: this code stops working after you download" (Unlimited codes get no note: it is the normal case), Download button |
 | Downloading | Button shows "Downloading…" and is disabled |
 | Downloaded | "Downloaded <file name>." For One-time: "This code has now been used." For Unlimited: Download stays available |
 | Not found | The backend message, plus: "The code may be wrong, expired, or already used." The code stays in the boxes, with the focus, to be fixed |
@@ -161,7 +161,7 @@ Acceptance criteria:
 
 **Purpose:** log in or create an account without leaving the page, so a file being shared or claimed is not lost.
 
-The dialog opens from "Log in to save your file history" at the bottom (there is no login button at the top), or by itself when a session expires. It has no URL of its own. It always opens on the Log in form, and the two forms switch inside the dialog:
+The dialog opens from "Log in to save your history." at the bottom (there is no login button at the top), or by itself when a session expires. It has no URL of its own. It always opens on the Log in form, and the two forms switch inside the dialog:
 - Under the Log in form: "Don't have an account? Sign up"
 - Under the Sign up form: "Already have an account? Log in"
 
@@ -201,10 +201,10 @@ The token is added to every request by the API client (a middleware), so Share a
 
 ### 3c. Log out
 
-From the menu on the email: forget the token, stay on the page. With a mouse, hovering opens the menu and the click that usually follows keeps it open (a second click closes it); on touch screens a tap opens it. The top right is empty again and the bottom shows "Log in to save your file history".
+From the menu on the email: forget the token, stay on the page. With a mouse, hovering opens the menu and the click that usually follows keeps it open (a second click closes it); on touch screens a tap opens it. The top right is empty again and the bottom shows "Log in to save your history.".
 
 Acceptance criteria:
-- [ ] Logged out, there is no login button at the top; the text link "Log in to save your file history" opens the dialog on the Log in form
+- [ ] Logged out, there is no login button at the top; the text link "Log in to save your history." opens the dialog on the Log in form
 - [ ] "Sign up" and "Log in" links switch forms inside the dialog and keep the email
 - [ ] Escape closes the dialog and the focus returns to the button that opened it
 - [ ] A share result on the page is still there after the dialog closes
@@ -222,7 +222,7 @@ Acceptance criteria:
 
 **Calls:** `GET /api/v1/me/history`, and `GET /api/v1/me/history/{id}/file` to download (D2, with the token).
 
-Only for logged-in users. When logged out, this area is only the text link "Log in to save your file history" (no title or box: it should stay light), which opens the Log in dialog. Logged in, beside the title: "· Files are kept for 7 days".
+Only for logged-in users. When logged out, this area is only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title or box: it should stay light), which opens the Log in dialog. Logged in, beside the title: "· Files are kept for 7 days".
 
 | State | What the user sees |
 |---|---|
@@ -239,7 +239,7 @@ Only for logged-in users. When logged out, this area is only the text link "Log 
 | A share or claim succeeds while logged in | The list reloads, so the new item appears straight away |
 
 Acceptance criteria:
-- [ ] Logged out users see "Log in to save your file history", and it opens the Log in dialog
+- [ ] Logged out users see "Log in to save your history.", and it opens the Log in dialog
 - [ ] A new share or claim appears in the list without a page refresh
 - [ ] The empty state shows when the list is empty
 - [ ] Items show type, name, size and date

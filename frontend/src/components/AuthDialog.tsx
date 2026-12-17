@@ -164,7 +164,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
 
       {notice && <p role="status" className="mt-3 rounded-xl bg-signal-soft px-4 py-3 text-sm">{notice}</p>}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-2">
         <FormField id={ids.email} label="Email" error={shown('email')}>
           <input
             ref={emailRef}
@@ -242,7 +242,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
 
 /** Red border when the field has a problem, cobalt when focused otherwise. */
 function fieldClass(error: string | undefined) {
-  return `mt-1 w-full rounded-xl border-[1.5px] bg-paper px-4 py-3 text-base focus:outline-none ${
+  return `w-full rounded-xl border-[1.5px] bg-paper px-4 py-3 text-base focus:outline-none ${
     error ? 'border-error' : 'border-line-strong focus:border-signal'
   }`
 }
@@ -260,9 +260,14 @@ function FormField({ id, label, error, hint, children }: FormFieldProps) {
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold">{label}</label>
-      {children}
-      {hint && !error && <p id={hint.id} className="mt-1 text-sm text-muted">{hint.text}</p>}
-      {error && <p id={`${id}-error`} className="mt-1 text-sm text-error">{error}</p>}
+      {/* The gap above the input lives here, not on the input: the eye button is centred on the box around
+          the password input, and a margin inside that box would push it off-centre. */}
+      <div className="mt-1">{children}</div>
+      {/* One line is always kept under each field (min-h-5 = one line of small text), so an error appearing
+          doesn't push everything down and grow the dialog. */}
+      <p id={error ? `${id}-error` : hint?.id} className={`mt-1 min-h-5 text-sm ${error ? 'text-error' : 'text-muted'}`}>
+        {error ?? hint?.text}
+      </p>
     </div>
   )
 }
@@ -302,7 +307,8 @@ function PasswordInput({ inputRef, id, value, onChange, onBlur, visible, onToggl
         onClick={onToggle}
         aria-label="Show password"
         aria-pressed={visible}
-        className="absolute top-1/2 right-1 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink"
+        // Hover tints the background, not the icon: a darker icon under the mouse looked like the click hadn't registered.
+        className="absolute top-1/2 right-1.5 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-ground"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

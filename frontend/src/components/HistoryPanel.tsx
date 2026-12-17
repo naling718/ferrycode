@@ -21,11 +21,13 @@ export default function HistoryPanel({ refreshKey, api = defaultApi }: Props) {
   // Logged out: only a quiet text link, no title or box. Logging in is offered here and nowhere else.
   if (!user) {
     return (
-      <div className="mt-8 text-center">
-        <button type="button" onClick={openAuthDialog} className="text-sm font-semibold text-signal underline-offset-4 hover:underline">
-          Log in to save your file history
+      <p className="mt-8 text-center text-sm text-muted">
+        No account needed to share or receive files.{' '}
+        {/* The whole phrase is the link text, so screen readers hear more than a bare "Log in". */}
+        <button type="button" onClick={openAuthDialog} className="font-semibold text-signal underline-offset-4 hover:underline">
+          Log in to save your history.
         </button>
-      </div>
+      </p>
     )
   }
 
