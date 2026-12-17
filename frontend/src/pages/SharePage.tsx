@@ -27,7 +27,8 @@ function checkFiles(files: File[]): string | null {
 const primaryButton =
   'min-h-12 rounded-xl bg-signal px-5 font-semibold text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted'
 const secondaryButton =
-  'min-h-12 rounded-xl border-[1.5px] border-line-strong px-5 font-semibold text-ink transition-colors hover:bg-paper'
+  // White like the cards around it, so it reads as a solid button rather than an outline on the grey background.
+  'min-h-12 rounded-xl border border-line bg-paper px-5 font-semibold text-ink shadow-sm transition-colors hover:bg-ground'
 
 
 type Props = {
