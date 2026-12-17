@@ -17,7 +17,7 @@ const LABELS: Record<FileKind, string> = {
 type FileIconProps = {
   /** The file's name, and its MIME type when the browser knows it (an empty string when it doesn't). */
   file: { name: string; type: string }
-  /** Size classes. Defaults to 56 px, the size on Send and Receive. */
+  /** Size classes. Defaults to 56 px, the size on Share and Receive. */
   className?: string
 }
 

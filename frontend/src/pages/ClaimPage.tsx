@@ -190,7 +190,7 @@ type FoundFileProps = {
   onReceiveAnother: () => void
 }
 
-/** The found file, as a ticket stub in the same style as the Send screen's ticket. */
+/** The found file, as a ticket stub in the same style as the Share screen's ticket. */
 function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFileProps) {
   const { info, downloading, downloaded, error } = step
   const usedUp = downloaded && info.mode === 'ONCE'

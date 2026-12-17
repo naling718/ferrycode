@@ -235,7 +235,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
           {isLogin ? 'Sign up' : 'Log in'}
         </button>
       </p>
-      <p className="mt-3 text-center text-sm text-muted">You don't need an account to send or receive files.</p>
+      <p className="mt-3 text-center text-sm text-muted">You don't need an account to share or receive files.</p>
     </div>
   )
 }

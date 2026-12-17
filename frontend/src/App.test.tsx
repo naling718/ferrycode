@@ -20,7 +20,7 @@ describe('App routing', () => {
   it('shows the brand and the send page at /', () => {
     renderAt('/')
     expect(screen.getByText('FlashShare')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Send a file' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Share a file' })).toBeInTheDocument()
   })
 
   it('shows the receive page for a link with a code', () => {

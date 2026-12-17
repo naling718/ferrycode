@@ -66,10 +66,12 @@ describe('HistoryPanel', () => {
     expect(screen.getByText('· Files are kept for 7 days')).toBeInTheDocument()
   })
 
-  it('offers to log in when logged out, without asking for a history', async () => {
+  it('offers only a log-in link when logged out: no title, no list, no request', async () => {
     const { requests } = renderPanel({}, { loggedIn: false })
 
     expect(await screen.findByRole('button', { name: 'Log in to save your file history' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'History' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Files are kept for 7 days/)).not.toBeInTheDocument()
     expect(requests).toHaveLength(0)
   })
 
@@ -78,7 +80,7 @@ describe('HistoryPanel', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Loading your history…')
     expect(
-      await screen.findByText('Nothing here yet. Files you send or receive while logged in will appear here.'),
+      await screen.findByText('Nothing here yet. Files you share or receive while logged in will appear here.'),
     ).toBeInTheDocument()
   })
 
@@ -89,9 +91,17 @@ describe('HistoryPanel', () => {
     expect(rows).toHaveLength(2)
     expect(within(rows[0]).getByText('Report.pdf')).toBeInTheDocument()
     expect(within(rows[0]).getByRole('img', { name: 'PDF file' })).toBeInTheDocument()
-    expect(rows[0]).toHaveTextContent(`Sent · 1.2 MB · ${formatDateTime(report.createdAt)}`)
+    expect(rows[0]).toHaveTextContent(`Shared · 1.2 MB · ${formatDateTime(report.createdAt)}`)
     expect(rows[1]).toHaveTextContent(`Received · 2 KB · ${formatDateTime(photo.createdAt)}`)
     expect(rows[0]).not.toHaveTextContent(/more days/)
+  })
+
+  it('shows Download as an icon with a tooltip', async () => {
+    renderPanel({ 'GET /api/v1/me/history': history(report) })
+
+    const button = await screen.findByRole('button', { name: 'Download Report.pdf' })
+    expect(button).toHaveAttribute('title', 'Download')
+    expect(button).toHaveTextContent('')
   })
 
   it('downloads a file with its original name, sending the token', async () => {
@@ -116,8 +126,8 @@ describe('HistoryPanel', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Download Report.pdf' }))
 
-    expect(screen.getByRole('button', { name: 'Downloading Report.pdf' })).toHaveTextContent('Downloading…')
-    expect(screen.getByRole('button', { name: 'Download holiday.jpg' })).toHaveTextContent(/^Download$/)
+    expect(screen.getByRole('button', { name: 'Downloading Report.pdf' })).toHaveAttribute('title', 'Downloading…')
+    expect(screen.getByRole('button', { name: 'Download holiday.jpg' })).toHaveAttribute('title', 'Download')
 
     finish(new Response('pdf bytes'))
     expect(await screen.findByRole('button', { name: 'Download Report.pdf' })).toBeEnabled()
@@ -174,8 +184,8 @@ describe('HistoryPanel', () => {
     })
     await screen.findByText(/Nothing here yet/)
 
-    await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['%PDF'], 'Report.pdf'))
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['%PDF'], 'Report.pdf'))
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
 
     expect(await within(historyArea()).findByText('Report.pdf')).toBeInTheDocument()
   })

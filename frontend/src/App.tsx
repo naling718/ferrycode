@@ -24,7 +24,7 @@ export default function App({ api }: { api?: ApiClient }) {
 
   function handleShareResult(result: SentFile | null) {
     setShareResult(result)
-    if (result) historyChanged() // null is "Send another file", which adds nothing to the history
+    if (result) historyChanged() // null is "Share another file", which adds nothing to the history
   }
 
   return (
@@ -34,8 +34,8 @@ export default function App({ api }: { api?: ApiClient }) {
         <UserMenu />
       </header>
       <main className="mx-auto max-w-xl px-4 pt-5 pb-16">
-        <nav aria-label="Send or receive" className="mb-5 flex gap-1 rounded-xl bg-tab p-1">
-          <NavLink to="/" end className={tabClass}>Send file</NavLink>
+        <nav aria-label="Share or receive" className="mb-5 flex gap-1 rounded-xl bg-tab p-1">
+          <NavLink to="/" end className={tabClass}>Share file</NavLink>
           <NavLink to="/receive" className={tabClass}>Receive file</NavLink>
         </nav>
         <Routes>

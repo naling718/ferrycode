@@ -10,7 +10,7 @@ describe('FileDropZone', () => {
     const onFiles = vi.fn()
     render(<FileDropZone onFiles={onFiles} />)
 
-    await userEvent.upload(screen.getByLabelText(/Click to browse/), file)
+    await userEvent.upload(screen.getByLabelText(/Click to upload/), file)
 
     expect(onFiles).toHaveBeenCalledWith([file])
   })
@@ -19,13 +19,13 @@ describe('FileDropZone', () => {
     const onFiles = vi.fn()
     render(<FileDropZone onFiles={onFiles} />)
 
-    fireEvent.drop(screen.getByText(/Click to browse/), { dataTransfer: { files: [file] } })
+    fireEvent.drop(screen.getByText(/Click to upload/), { dataTransfer: { files: [file] } })
 
     expect(onFiles).toHaveBeenCalledWith([file])
   })
 
   it('takes the focus when asked to', () => {
     render(<FileDropZone onFiles={vi.fn()} autoFocus />)
-    expect(screen.getByLabelText(/Click to browse/)).toHaveFocus()
+    expect(screen.getByLabelText(/Click to upload/)).toHaveFocus()
   })
 })

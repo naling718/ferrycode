@@ -38,7 +38,7 @@ export default function FileDropZone({ onFiles, disabled = false, autoFocus = fa
         onDrop={handleDrop}
         className={`flex min-h-52 cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-[1.5px] border-dashed px-6 py-8 text-center transition-colors
           has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-signal
-          ${dragging ? 'border-signal bg-signal-soft' : 'border-line hover:border-line-strong'}`}
+          ${dragging ? 'border-signal bg-signal-soft' : 'border-line hover:border-line-strong hover:bg-signal-soft'}`}
       >
         <span
           aria-hidden="true"
@@ -48,7 +48,7 @@ export default function FileDropZone({ onFiles, disabled = false, autoFocus = fa
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
-        <span className="max-w-64 text-pretty text-muted">Click to browse or drag a file here to start sending</span>
+        <span className="max-w-64 text-pretty text-muted">Click to upload or drag a file here</span>
         <input
           id={inputId}
           type="file"

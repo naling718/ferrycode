@@ -44,8 +44,8 @@ function renderSharePage(api: ApiClient) {
   render(<Harness />)
 }
 
-const fileInput = () => screen.getByLabelText(/Click to browse/)
-const sendButton = () => screen.getByRole('button', { name: 'Send' })
+const fileInput = () => screen.getByLabelText(/Click to upload/)
+const sendButton = () => screen.getByRole('button', { name: 'Share' })
 
 describe('SharePage', () => {
   afterEach(() => {
@@ -66,7 +66,7 @@ describe('SharePage', () => {
 
     await userEvent.upload(fileInput(), notes)
 
-    expect(screen.queryByText(/Click to browse/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Click to upload/)).not.toBeInTheDocument()
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
     expect(screen.getByText('5 B')).toBeInTheDocument()
     expect(sendButton()).toHaveFocus()
@@ -103,7 +103,7 @@ describe('SharePage', () => {
   it('selects a dropped file, like choosing one', () => {
     renderSharePage(fakeApi(shared()).api)
 
-    fireEvent.drop(screen.getByText(/Click to browse/), { dataTransfer: { files: [notes] } })
+    fireEvent.drop(screen.getByText(/Click to upload/), { dataTransfer: { files: [notes] } })
 
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
     expect(sendButton()).toBeEnabled()
@@ -112,7 +112,7 @@ describe('SharePage', () => {
   it('refuses several dropped files', () => {
     renderSharePage(fakeApi(shared()).api)
 
-    fireEvent.drop(screen.getByText(/Click to browse/), { dataTransfer: { files: [notes, notes] } })
+    fireEvent.drop(screen.getByText(/Click to upload/), { dataTransfer: { files: [notes, notes] } })
 
     expect(screen.getByRole('alert')).toHaveTextContent('Drop one file at a time')
     expect(sendButton()).toBeDisabled()
@@ -121,7 +121,7 @@ describe('SharePage', () => {
   it('sends Unlimited unless the One-time code switch is turned on', async () => {
     const { api, requests } = fakeApi(shared('ONCE'))
     renderSharePage(api)
-    const toggle = screen.getByRole('switch', { name: 'One-time code' })
+    const toggle = screen.getByRole('switch', { name: 'Expires after one use' })
     expect(toggle).not.toBeChecked()
 
     await userEvent.click(toggle)
@@ -180,7 +180,7 @@ describe('SharePage', () => {
     renderSharePage(fakeApi(shared('ONCE')).api)
 
     await userEvent.upload(fileInput(), notes)
-    await userEvent.click(screen.getByRole('switch', { name: 'One-time code' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Expires after one use' }))
     await userEvent.click(sendButton())
 
     expect(await screen.findByText('One-time')).toBeInTheDocument()
@@ -216,7 +216,7 @@ describe('SharePage', () => {
     renderSharePage(fakeApi(shared('ONCE')).api)
 
     await user.upload(fileInput(), notes)
-    await user.click(screen.getByRole('switch', { name: 'One-time code' }))
+    await user.click(screen.getByRole('switch', { name: 'Expires after one use' }))
     await user.click(sendButton())
     await screen.findByRole('heading', { name: 'Your code' })
 
@@ -233,7 +233,7 @@ describe('SharePage', () => {
     expect(screen.getByText('5 B')).toBeInTheDocument()
     expect(screen.getByText('One-time')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Send another file' }))
+    await user.click(screen.getByRole('button', { name: 'Share another file' }))
     expect(sendButton()).toBeDisabled()
   })
 
@@ -249,7 +249,7 @@ describe('SharePage', () => {
     expect(sendButton()).toBeEnabled()
   })
 
-  it('shows Sending… and disables the button while the upload runs', async () => {
+  it('shows Sharing… and disables the button while the upload runs', async () => {
     let finish: (response: Response) => void = () => {}
     const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
     renderSharePage(createApiClient({ baseUrl: 'http://api.test', fetch }))
@@ -257,7 +257,7 @@ describe('SharePage', () => {
     await userEvent.upload(fileInput(), notes)
     await userEvent.click(sendButton())
 
-    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sharing…' })).toBeDisabled()
     await act(async () => finish(shared()()))
     expect(await screen.findByRole('heading', { name: 'Your code' })).toBeInTheDocument()
   })

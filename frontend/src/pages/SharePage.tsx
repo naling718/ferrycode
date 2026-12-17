@@ -48,14 +48,13 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
   const [sharing, setSharing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [justShared, setJustShared] = useState(false)
-  // True after Remove or "Send another file", so the drop area gets the focus when it comes back.
+  // True after Remove or "Share another file", so the drop area gets the focus when it comes back.
   const [focusDropZone, setFocusDropZone] = useState(false)
   const shareButtonRef = useRef<HTMLButtonElement>(null)
   const switchId = useId()
-  const hintId = useId()
 
   // The drop area disappears when a file is chosen, and the focus would go with it.
-  // Move it to Send, the next step. (After a failed send the file doesn't change, so this doesn't rerun.)
+  // Move it to Share, the next step. (After a failed send the file doesn't change, so this doesn't rerun.)
   useEffect(() => {
     if (file) shareButtonRef.current?.focus()
   }, [file])
@@ -78,7 +77,7 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
       setJustShared(true)
       setFile(null)
     } catch (e) {
-      // The chosen file stays, so the user can just press Send again.
+      // The chosen file stays, so the user can just press Share again.
       setError(e instanceof ApiRequestError ? e.message : 'Something went wrong. Please try again.')
     } finally {
       setSharing(false)
@@ -100,9 +99,9 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
 
   return (
     <section>
-      {/* Hidden on screen (the tab already says "Send file") but kept for screen reader users,
+      {/* Hidden on screen (the tab already says "Share file") but kept for screen reader users,
           who move around a page by its headings. */}
-      <h1 className="sr-only">Send a file</h1>
+      <h1 className="sr-only">Share a file</h1>
 
       {result ? (
         // key: a new send starts with a fresh "expired" state.
@@ -117,22 +116,14 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
           )}
 
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-paper px-5 py-4 shadow-sm">
-            <div>
-              <label htmlFor={switchId} className="font-semibold">One-time code</label>
-              <p id={hintId} className="text-sm text-muted">
-                {oneTime
-                  ? 'The code stops working after the file is received once.'
-                  : 'Anyone with the code can receive the file until it expires.'}
-              </p>
-            </div>
-            {/* role="switch" + aria-checked: read out as "One-time code, switch, off". Space toggles it.
+            <label htmlFor={switchId} className="font-semibold">Expires after one use</label>
+            {/* role="switch" + aria-checked: read out as "Expires after one use, switch, off". Space toggles it.
                 The button is 44 px tall for fingers; the track drawn inside it is smaller. */}
             <button
               id={switchId}
               type="button"
               role="switch"
               aria-checked={oneTime}
-              aria-describedby={hintId}
               onClick={() => setOneTime(!oneTime)}
               className="grid h-11 w-14 shrink-0 place-items-center rounded-full"
             >
@@ -147,7 +138,7 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
           <ErrorMessage message={error} />
 
           <button ref={shareButtonRef} type="submit" disabled={!file || sharing} className={`w-full ${primaryButton}`}>
-            {sharing ? 'Sending…' : 'Send'}
+            {sharing ? 'Sharing…' : 'Share'}
           </button>
         </form>
       )}
@@ -212,7 +203,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
             <TicketStub sent={sent} />
           </div>
         </div>
-        <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Send another file</button>
+        <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Share another file</button>
       </div>
     )
   }
@@ -269,7 +260,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
         </div>
       </div>
 
-      <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Send another file</button>
+      <button type="button" onClick={onShareAnother} className={`w-full ${secondaryButton}`}>Share another file</button>
     </div>
   )
 }

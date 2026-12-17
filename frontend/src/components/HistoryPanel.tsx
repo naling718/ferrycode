@@ -18,24 +18,25 @@ export default function HistoryPanel({ refreshKey, api = defaultApi }: Props) {
   const { user, checking, openAuthDialog } = useAuth()
   if (checking) return null
 
+  // Logged out: only a quiet text link, no title or box. Logging in is offered here and nowhere else.
+  if (!user) {
+    return (
+      <div className="mt-8 text-center">
+        <button type="button" onClick={openAuthDialog} className="text-sm font-semibold text-signal underline-offset-4 hover:underline">
+          Log in to save your file history
+        </button>
+      </div>
+    )
+  }
+
   return (
     <section aria-labelledby="history-heading" className="mt-10">
       <div className="mb-3 flex items-baseline gap-2">
         <h2 id="history-heading" className="text-sm font-semibold text-muted">History</h2>
         <p className="text-xs text-muted">· Files are kept for 7 days</p>
       </div>
-      {user ? (
-        // key: a different user gets a fresh list, never a glimpse of the previous user's files.
-        <HistoryList key={user.id} refreshKey={refreshKey} api={api} />
-      ) : (
-        <button
-          type="button"
-          onClick={openAuthDialog}
-          className="w-full rounded-2xl border-[1.5px] border-dashed border-line-strong px-5 py-4 text-sm font-semibold text-signal hover:bg-paper"
-        >
-          Log in to save your file history
-        </button>
-      )}
+      {/* key: a different user gets a fresh list, never a glimpse of the previous user's files. */}
+      <HistoryList key={user.id} refreshKey={refreshKey} api={api} />
     </section>
   )
 }
@@ -107,7 +108,7 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
     return (
       <div className="space-y-2">
         <DownloadError error={downloadError} />
-        <p className={`${box} text-muted`}>Nothing here yet. Files you send or receive while logged in will appear here.</p>
+        <p className={`${box} text-muted`}>Nothing here yet. Files you share or receive while logged in will appear here.</p>
       </div>
     )
   }
@@ -125,7 +126,8 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
               <div className="min-w-0 flex-1">
                 <p title={item.fileName} className="truncate text-sm font-semibold">{item.fileName}</p>
                 <p className="text-xs text-muted">
-                  {item.type === 'SHARED' ? 'Sent' : 'Received'} · {formatBytes(item.size)} ·{' '}
+                  <DirectionArrow type={item.type} />
+                  {item.type === 'SHARED' ? 'Shared' : 'Received'} · {formatBytes(item.size)} ·{' '}
                   <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
                 </p>
               </div>
@@ -133,11 +135,12 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
                 type="button"
                 onClick={() => void download(item)}
                 disabled={downloadingId !== null}
-                // Every row's button says "Download", so the name tells screen reader users which file.
+                // An icon only: the name tells screen reader users which file, and title is the tooltip for mouse users.
                 aria-label={`${downloading ? 'Downloading' : 'Download'} ${item.fileName}`}
-                className="shrink-0 rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold hover:bg-ground disabled:cursor-default disabled:opacity-60"
+                title={downloading ? 'Downloading…' : 'Download'}
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-ground hover:text-ink disabled:cursor-default disabled:hover:bg-transparent"
               >
-                {downloading ? 'Downloading…' : 'Download'}
+                {downloading ? <SpinnerIcon /> : <DownloadIcon />}
               </button>
             </li>
           )
@@ -154,5 +157,32 @@ function DownloadError({ error }: { error: { message: string; gone: boolean } | 
       <ErrorMessage message={error.message} />
       {error.gone && <p className="text-sm text-muted">The file may have expired and been removed. Your history has been updated.</p>}
     </div>
+  )
+}
+
+/** ↗ for a file the user shared (it went out), ↙ for one they received (it came in). Decorative: the word next to it says the same. */
+function DirectionArrow({ type }: { type: HistoryItem['type'] }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="mr-1 inline-block h-3 w-3 align-[-1px]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      {type === 'SHARED' ? <path d="M4.5 11.5l7-7M5.5 4.5h6v6" /> : <path d="M11.5 4.5l-7 7M10.5 11.5h-6v-6" />}
+    </svg>
+  )
+}
+
+/** An arrow into a tray, the usual "download" sign. */
+function DownloadIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+    </svg>
+  )
+}
+
+/** A turning circle while a download runs. motion-safe: it doesn't turn for people who ask for reduced motion. */
+function SpinnerIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 motion-safe:animate-spin" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+      <path d="M12 4a8 8 0 1 0 8 8" />
+    </svg>
   )
 }
