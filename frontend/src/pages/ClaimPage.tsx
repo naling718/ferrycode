@@ -7,7 +7,6 @@ import ErrorMessage from '../components/ErrorMessage'
 import FileIcon from '../components/FileIcon'
 import { CODE_LENGTH, cleanCode } from '../utils/code'
 import { saveFile } from '../utils/download'
-import { fileKind } from '../utils/fileKind'
 import { formatBytes } from '../utils/format'
 
 // The screen says "receive"; the API and this code say "claim" (see the spec's glossary).
@@ -36,7 +35,13 @@ function isNotFound(e: unknown) {
   return e instanceof ApiRequestError && e.status === 404
 }
 
-export default function ClaimPage({ api = defaultApi }: { api?: ApiClient }) {
+type Props = {
+  api?: ApiClient
+  /** Called after a successful download, so the History list can show the received file. */
+  onClaimed?: () => void
+}
+
+export default function ClaimPage({ api = defaultApi, onClaimed }: Props) {
   // A code from a link or QR code (/receive/K7PQ), cleaned like typed input.
   const linkCode = cleanCode(useParams().code ?? '')
   const openedFromLink = linkCode.length === CODE_LENGTH
@@ -112,6 +117,7 @@ export default function ClaimPage({ api = defaultApi }: { api?: ApiClient }) {
       const blob = await claimFile(code, api)
       saveFile(blob, info.fileName)
       setStep({ name: 'found', info, downloading: false, downloaded: true, error: null })
+      onClaimed?.()
     } catch (e) {
       // 404 here: a One-time code was used by someone else after the preview loaded.
       setStep(
@@ -132,7 +138,7 @@ export default function ClaimPage({ api = defaultApi }: { api?: ApiClient }) {
   return (
     <section>
       {/* Hidden on screen (the tab already says "Receive file") but kept for screen reader users. */}
-      <h1 className="sr-only">Receive a file</h1>
+      <h2 className="sr-only">Receive a file</h2>
 
       {step.name === 'found' ? (
         <FoundFile
@@ -184,7 +190,7 @@ type FoundFileProps = {
   onReceiveAnother: () => void
 }
 
-/** The found file, as a ticket stub in the same style as the Send screen's ticket. */
+/** The found file, as a ticket stub in the same style as the Share screen's ticket. */
 function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFileProps) {
   const { info, downloading, downloaded, error } = step
   const usedUp = downloaded && info.mode === 'ONCE'
@@ -194,7 +200,7 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
       <div className="drop-shadow-sm">
         <div className="ticket-edges animate-print bg-paper px-6 pt-9 pb-10 text-center">
           <div className="flex justify-center">
-            <FileIcon kind={fileKind({ name: info.fileName, type: '' })} />
+            <FileIcon file={{ name: info.fileName, type: '' }} />
           </div>
           {/* tabIndex -1: the heading can take focus from code without becoming a Tab stop */}
           <h2 ref={headingRef} tabIndex={-1} title={info.fileName} className="mt-3 truncate font-semibold outline-none">
@@ -202,7 +208,11 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
           </h2>
           <p className="font-mono text-sm text-muted tabular-nums">{formatBytes(info.size)}</p>
 
-          <div aria-hidden="true" className="-mx-6 my-6 border-t-[1.5px] border-dashed border-line" />
+          {/* Below the tear line only when there is something to say: the download result, or the One-time warning.
+              Unlimited is the normal case and needs no note. */}
+          {(downloaded || info.mode === 'ONCE') && (
+            <div aria-hidden="true" className="-mx-6 my-6 border-t-[1.5px] border-dashed border-line" />
+          )}
 
           {downloaded ? (
             // role="status": screen readers announce it without interrupting.
@@ -211,9 +221,7 @@ function FoundFile({ step, headingRef, onDownload, onReceiveAnother }: FoundFile
               {usedUp && <p className="text-sm text-muted">This code has now been used.</p>}
             </div>
           ) : (
-            <p className="text-sm text-muted">
-              {info.mode === 'ONCE' ? 'One-time: this code stops working after you download.' : 'Unlimited until it expires.'}
-            </p>
+            info.mode === 'ONCE' && <p className="text-sm text-muted">One-time: this code stops working after you download.</p>
           )}
         </div>
       </div>

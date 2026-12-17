@@ -134,7 +134,10 @@ describe('ClaimPage', () => {
   it('keeps Download available for an Unlimited code', async () => {
     renderAt('/receive/K7PQ', fakeApi({ get: info('UNLIMITED'), post: fileBytes }).api)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Download' }))
+    await screen.findByRole('heading', { name: 'notes.pdf' })
+    // Unlimited is the normal case: no note about it.
+    expect(screen.queryByText(/Unlimited/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     expect(await screen.findByText('Downloaded notes.pdf.')).toBeInTheDocument()
     expect(screen.queryByText('This code has now been used.')).not.toBeInTheDocument()

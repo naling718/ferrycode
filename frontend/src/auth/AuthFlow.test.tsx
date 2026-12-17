@@ -13,9 +13,9 @@ const me = () => jsonResponse(200, ana)
 const shared = () =>
   jsonResponse(201, { claimCode: 'K7PQ', mode: 'UNLIMITED', expiresAt: new Date(Date.now() + 600_000).toISOString() })
 
-/** The whole app, with one fake backend for both the login state and the pages. */
+/** The whole app, with one fake backend for both the login state and the pages. History is empty unless a test says otherwise. */
 function renderApp(routes: Parameters<typeof fakeBackend>[0] = {}) {
-  const backend = fakeBackend(routes)
+  const backend = fakeBackend({ 'GET /api/v1/me/history': () => jsonResponse(200, []), ...routes })
   render(
     <MemoryRouter initialEntries={['/']}>
       <AuthProvider api={backend.api}>
@@ -29,7 +29,9 @@ function renderApp(routes: Parameters<typeof fakeBackend>[0] = {}) {
 const dialog = () => screen.getByRole('dialog')
 const emailField = () => within(dialog()).getByLabelText('Email')
 const passwordField = () => within(dialog()).getByLabelText('Password')
-const loginPrompt = () => screen.getByRole('button', { name: 'Log in to save your file history' })
+/** The toast area: the page's status region that isn't inside the dialog or the History list. */
+const toast = () => screen.getAllByRole('status').find((element) => !element.closest('dialog, section'))!
+const loginPrompt = () => screen.getByRole('button', { name: 'Log in to save your history.' })
 const openDialog = () => userEvent.click(loginPrompt())
 const confirmField = () => within(dialog()).getByLabelText('Confirm password')
 
@@ -137,7 +139,8 @@ describe('Logging in', () => {
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText('Your history will appear here.')).toBeInTheDocument()
+    expect(toast()).toHaveTextContent('Logged in as ana@example.com')
+    expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument()
     expect(getToken()).toBe('jwt-ana')
     // GET /me carried the new token.
     expect(requests[1].headers.get('Authorization')).toBe('Bearer jwt-ana')
@@ -155,6 +158,7 @@ describe('Logging in', () => {
     expect(passwordField()).toHaveValue('')
     expect(emailField()).toHaveValue('ana@example.com')
     expect(getToken()).toBeNull()
+    expect(toast()).toBeEmptyDOMElement() // no "Logged in" news after a failure
   })
 
   it('can show the password while typing it', async () => {
@@ -187,8 +191,8 @@ describe('Logging in', () => {
 
   it('keeps a send result on the page while logging in', async () => {
     renderApp({ 'POST /api/v1/file/share': shared, 'POST /api/v1/auth/login': loggedIn, 'GET /api/v1/me': me })
-    await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
     expect(await screen.findByText('K7PQ')).toBeInTheDocument()
 
     await openDialog()
@@ -266,7 +270,9 @@ describe('Signing up', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('button', { name: 'ana@example.com' })).toBeInTheDocument()
-    expect(requests.map((r) => new URL(r.url).pathname)).toEqual(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/me'])
+    expect(toast()).toHaveTextContent("Account created. You're logged in.")
+    // Then the History list loads; only the sign-up order matters here.
+    expect(requests.map((r) => new URL(r.url).pathname).slice(0, 3)).toEqual(['/api/v1/auth/register', '/api/v1/auth/login', '/api/v1/me'])
   })
 
   it('offers Log in instead when the email is already registered, keeping the email', async () => {
@@ -298,6 +304,7 @@ describe('Being logged in', () => {
     expect(loginPrompt()).toBeInTheDocument()
     expect(within(screen.getByRole('banner')).queryByRole('button')).not.toBeInTheDocument()
     expect(getToken()).toBeNull()
+    expect(toast()).toHaveTextContent('Logged out')
   })
 
   it('opens the menu on hover with a mouse, and the click that follows keeps it open', async () => {
@@ -329,11 +336,11 @@ describe('Being logged in', () => {
     saveToken('jwt-old', 3600)
     renderApp({ 'GET /api/v1/me': () => apiError(401, 'Login required') })
 
-    expect(await screen.findByRole('button', { name: 'Log in to save your file history' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Log in to save your history.' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('sends with the token, says it was saved to history, and asks to log in again when the session ends', async () => {
+  it('sends with the token, and asks to log in again when the session ends', async () => {
     saveToken('jwt-ana', 3600)
     let sends = 0
     const { requests } = renderApp({
@@ -342,15 +349,17 @@ describe('Being logged in', () => {
     })
     await screen.findByRole('button', { name: 'ana@example.com' })
 
-    await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(await screen.findByText('Saved to your history for 7 days.')).toBeInTheDocument()
-    expect(requests.at(-1)?.headers.get('Authorization')).toBe('Bearer jwt-ana')
+    await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    // (The sent file then shows in the History list: see HistoryPanel.test.tsx.)
+    await screen.findByRole('heading', { name: 'Your code' })
+    const send = requests.find((r) => r.method === 'POST' && r.url.endsWith('/file/share'))
+    expect(send?.headers.get('Authorization')).toBe('Bearer jwt-ana')
 
     // The token is no longer accepted on the next send.
-    await userEvent.click(screen.getByRole('button', { name: 'Send another file' }))
-    await userEvent.upload(screen.getByLabelText(/Click to browse/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Share another file' }))
+    await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
 
     expect(await screen.findByRole('dialog', { name: 'Log in' })).toBeInTheDocument()
     expect(within(dialog()).getByRole('status')).toHaveTextContent('Your session expired. Please log in again.')

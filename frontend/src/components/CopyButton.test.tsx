@@ -14,4 +14,26 @@ describe('CopyButton', () => {
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
     expect(await navigator.clipboard.readText()).toBe('K7PQ')
   })
+
+  it('tells screen readers what it copies, and copies it', async () => {
+    const user = userEvent.setup()
+    render(<CopyButton text="https://ferrycode.example/receive/K7PQ" what="link" />)
+
+    const button = screen.getByRole('button', { name: 'Copy link' })
+
+    await user.click(button)
+    expect(await navigator.clipboard.readText()).toBe('https://ferrycode.example/receive/K7PQ')
+  })
+
+  it('as an icon, still has a name for screen readers and a tooltip, and says Copied', async () => {
+    const user = userEvent.setup()
+    render(<CopyButton text="K7PQ" look="icon" />)
+
+    const button = screen.getByRole('button', { name: 'Copy code' })
+    expect(button).toHaveAttribute('title', 'Copy code')
+    await user.click(button)
+
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe('K7PQ')
+  })
 })

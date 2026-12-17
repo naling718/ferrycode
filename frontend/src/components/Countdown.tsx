@@ -29,5 +29,9 @@ export default function Countdown({ expiresAt, onExpire }: { expiresAt: string; 
   }, [remaining, onExpire])
 
   // role="timer": screen readers know this changes on its own and don't read out every second.
-  return <p role="timer" className="font-mono text-sm font-medium text-signal tabular-nums">Expires in {formatMinutes(remaining)}</p>
+  return (
+    <p role="timer" className="rounded-full bg-amber-soft px-2.5 py-1 font-mono text-xs font-medium text-amber-ink tabular-nums">
+      Expires in {formatMinutes(remaining)}
+    </p>
+  )
 }

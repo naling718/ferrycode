@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getMe, logIn, register, type User } from '../api/auth'
 import { api as defaultApi, type ApiClient } from '../api/client'
 import { clearToken, getLastClearReason, getToken, saveToken, subscribe } from '../api/tokenStore'
 import AuthDialog from '../components/AuthDialog'
+import Toast, { type ToastMessage } from '../components/Toast'
 import { AuthContext, type Auth } from './AuthContext'
 
 /**
@@ -22,6 +23,11 @@ export default function AuthProvider({ children, api = defaultApi }: { children:
   const startupCheckRunning = useRef(false)
   // The element that opened the dialog, so the focus can go back to it afterwards.
   const opener = useRef<HTMLElement | null>(null)
+  // Feedback after logging in, signing up or logging out.
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const showToast = useCallback((text: string) => setToast({ text, id: Date.now() }), [])
+  // useCallback: the same function on every render, so the toast's timer isn't restarted by unrelated renders.
+  const closeToast = useCallback(() => setToast(null), [])
 
   // Startup: a stored token gets the user's email. A 401 here clears the token (the middleware does it)
   // quietly: someone opening the page doesn't need a "session expired" message.
@@ -66,22 +72,32 @@ export default function AuthProvider({ children, api = defaultApi }: { children:
       logOut() {
         clearToken('logout')
         setUser(null)
+        showToast('Logged out')
       },
     }),
-    [token, user, checking],
+    [token, user, checking, showToast],
   )
 
-  async function handleLogIn(email: string, password: string) {
+  /** Logs in, loads the user and closes the dialog. Any failure is thrown to the dialog, which shows it. */
+  async function logInAndLoad(email: string, password: string) {
     const { accessToken, expiresIn } = await logIn(email, password, api)
     saveToken(accessToken, expiresIn)
-    setUser(await getMe(api))
+    const me = await getMe(api)
+    setUser(me)
     closeDialog()
+    return me
+  }
+
+  async function handleLogIn(email: string, password: string) {
+    const me = await logInAndLoad(email, password)
+    showToast(`Logged in as ${me.email}`)
   }
 
   // D4 in the spec: after creating the account, log in with the same details straight away.
   async function handleSignUp(email: string, password: string) {
     await register(email, password, api)
-    await handleLogIn(email, password)
+    await logInAndLoad(email, password)
+    showToast("Account created. You're logged in.")
   }
 
   function closeDialog() {
@@ -96,6 +112,7 @@ export default function AuthProvider({ children, api = defaultApi }: { children:
     <AuthContext.Provider value={auth}>
       {children}
       <AuthDialog open={dialogOpen} notice={notice} onClose={closeDialog} onLogIn={handleLogIn} onSignUp={handleSignUp} />
+      <Toast message={toast} onClose={closeToast} />
     </AuthContext.Provider>
   )
 }

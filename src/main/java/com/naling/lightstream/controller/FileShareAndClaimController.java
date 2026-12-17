@@ -8,11 +8,13 @@ import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.dto.ShareResponse;
 import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
+import com.naling.lightstream.service.UploadQuotaService;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.SchemaProperty;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,10 +29,13 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class FileShareAndClaimController {
     private final FileShareAndClaimService fileShareAndClaimService;
     private final FileStorageService fileStorageService;
+    private final UploadQuotaService uploadQuotaService;
 
-    public FileShareAndClaimController(FileShareAndClaimService fileShareAndClaimService, FileStorageService fileStorageService){
+    public FileShareAndClaimController(FileShareAndClaimService fileShareAndClaimService, FileStorageService fileStorageService,
+                                       UploadQuotaService uploadQuotaService){
         this.fileShareAndClaimService = fileShareAndClaimService;
         this.fileStorageService = fileStorageService;
+        this.uploadQuotaService = uploadQuotaService;
     }
 
     @PostMapping("/share")
@@ -46,12 +51,17 @@ public class FileShareAndClaimController {
             }))
     public ShareResponse share(@AuthenticationPrincipal Jwt jwt,
                                @Parameter(hidden = true) @RequestParam("file") MultipartFile file,
-                               @Parameter(hidden = true) @RequestParam(value = "mode", defaultValue = "ONCE") ClaimMode mode){
+                               @Parameter(hidden = true) @RequestParam(value = "mode", defaultValue = "ONCE") ClaimMode mode,
+                               HttpServletRequest request){
         if (file.isEmpty()){
             throw new EmptyFileException();
         }
         Long userId = jwt == null ? null :Long.valueOf(jwt.getSubject());
-        return fileShareAndClaimService.share(userId, file, mode);
+        // check before storing, count after: a share that fails does not use up the quota
+        uploadQuotaService.checkRoom(userId, request.getRemoteAddr(), file.getSize());
+        ShareResponse response = fileShareAndClaimService.share(userId, file, mode);
+        uploadQuotaService.record(userId, request.getRemoteAddr(), file.getSize());
+        return response;
     }
 
     @PostMapping("/claim/{code}")

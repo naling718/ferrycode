@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FlashShare: file icon preview</title>
+<style>
+  @font-face { font-family: "Martian Mono"; src: url("../frontend/public/fonts/martian-mono-latin-variable.woff2") format("woff2"); font-weight: 100 800; }
+  @font-face { font-family: "Commissioner"; src: url("../frontend/public/fonts/commissioner-latin-variable.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --ground: #eceff3; --paper: #fff; --ink: #15181e; --muted: #5b6270; --line: #c9cfd8; --line-strong: #8a93a3;
+    /* Proposed new tokens, one per kind of file */
+    --kind-pdf: #c62828; --kind-document: #1a5fb4; --kind-spreadsheet: #1e7b45; --kind-slides: #c2410c;
+    --kind-archive: #a16207; --kind-image: #0f766e; --kind-video: #6d28d9; --kind-audio: #be185d;
+    --kind-code: #475569; --kind-other: #6b7280;
+  }
+  body { margin: 0; padding: 40px; background: var(--ground); color: var(--ink); font-family: Commissioner, system-ui, sans-serif; }
+  h1 { font: 600 20px "Martian Mono", monospace; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 36px 0 12px; }
+  p { color: var(--muted); margin: 0; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 120px); gap: 16px; }
+  .cell { background: var(--paper); border: 1px solid var(--line); padding: 16px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .cell span { font-size: 12px; color: var(--muted); text-align: center; word-break: break-all; }
+  .row { background: var(--paper); border: 1px solid var(--line); width: 640px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .row + .row { border-top: 0; }
+  .row .name { font-weight: 600; font-size: 14px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { color: var(--muted); font-size: 13px; }
+  .row button { font: 500 13px Commissioner, sans-serif; border: 1px solid var(--line-strong); background: var(--paper); padding: 6px 12px; }
+</style>
+</head>
+<body>
+<h1>File icons</h1>
+<p>A page with a folded corner and a coloured label showing the real extension. The colour shows the kind of file.</p>
+
+<h2>Size used on Send and Receive (56 px)</h2>
+<div class="grid" id="big"></div>
+
+<h2>Size used in History rows (32 px)</h2>
+<div id="rows"></div>
+
+<script>
+  // The extension label: uppercase, at most 4 letters, "FILE" when there is none.
+  const label = name => {
+    const ext = name.includes('.') ? name.split('.').pop() : ''
+    return (ext || 'file').slice(0, 4).toUpperCase()
+  }
+  const icon = (name, kind, size) => `
+    <svg viewBox="0 0 48 48" width="${size}" height="${size}" role="img" aria-label="${kind}">
+      <path d="M10 4h20l10 10v28a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff" stroke="var(--line-strong)" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M30 4v8a2 2 0 0 0 2 2h8" fill="#eceff3" stroke="var(--line-strong)" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="4" y="25" width="31" height="12" rx="2" fill="var(--kind-${kind})"/>
+      <text x="19.5" y="33.6" text-anchor="middle" font-family="Martian Mono, monospace" font-size="7.4" font-weight="700" fill="#fff" letter-spacing="-0.2">${label(name)}</text>
+    </svg>`
+  const files = [
+    ['Report.pdf', 'pdf'], ['Essay.docx', 'document'], ['notes.txt', 'document'], ['Budget.xlsx', 'spreadsheet'],
+    ['Pitch.pptx', 'slides'], ['project.zip', 'archive'], ['holiday.jpg', 'image'], ['IMG_2041.heic', 'image'],
+    ['lecture.mp4', 'video'], ['voice-memo.mp3', 'audio'], ['App.tsx', 'code'], ['Main.java', 'code'],
+    ['data.csv', 'spreadsheet'], ['README', 'other'], ['backup.dmg', 'other'],
+  ]
+  document.getElementById('big').innerHTML = files
+    .map(([n, k]) => `<div class="cell">${icon(n, k, 56)}<span>${n}</span></div>`).join('')
+  document.getElementById('rows').innerHTML = files.slice(0, 5).map(([n, k], i) => `
+    <div class="row">${icon(n, k, 32)}
+      <div class="name">${n}</div>
+      <div class="meta">${i % 2 ? 'Received' : 'Sent'} · 1.2 MB · 16 Dec 2026, 21:40</div>
+      <button>Download</button>
+    </div>`).join('')
+</script>
+</body>
+</html>

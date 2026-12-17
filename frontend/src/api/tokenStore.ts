@@ -6,7 +6,7 @@
  * (log in, log out, or a 401 clears it) every part of the page that cares updates at once.
  */
 
-const STORAGE_KEY = 'flashshare.session'
+const STORAGE_KEY = 'ferrycode.session'
 
 /** Why the token was last cleared: so the page can say "Your session expired" instead of nothing. */
 export type ClearReason = 'logout' | 'expired'

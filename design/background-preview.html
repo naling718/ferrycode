@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashShare: background and selling points preview</title>
+<style>
+  @font-face { font-family: "Martian Mono"; src: url("../frontend/public/fonts/martian-mono-latin-variable.woff2") format("woff2"); font-weight: 100 800; }
+  @font-face { font-family: "Commissioner"; src: url("../frontend/public/fonts/commissioner-latin-variable.woff2") format("woff2"); font-weight: 100 900; }
+  :root {
+    --ground: #eceff3; --paper: #fff; --ink: #15181e; --muted: #5b6270; --line: #c9cfd8; --line-strong: #8a93a3;
+    --tab: #dde2e8; --signal: #2f55d4; --signal-soft: #e8edfb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font-family: Commissioner, system-ui, sans-serif; background-color: var(--ground); }
+
+  /* 1a: a faint perforation pattern, like rows of ticket tear lines */
+  body.bg-pattern::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: repeating-linear-gradient(90deg, #dbe0e7 0 6px, transparent 6px 12px);
+    background-size: 100% 1.5px;
+    -webkit-mask: repeating-linear-gradient(180deg, #000 0 1.5px, transparent 1.5px 36px);
+            mask: repeating-linear-gradient(180deg, #000 0 1.5px, transparent 1.5px 36px);
+  }
+  /* 1b: a soft cobalt glow behind the tool */
+  body.bg-glow::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse 45% 55% at var(--glow-x, 70%) 45%, rgba(47, 85, 212, 0.16), transparent 70%),
+      radial-gradient(ellipse 30% 35% at 15% 85%, rgba(47, 85, 212, 0.07), transparent 70%);
+  }
+  body.layout-b { --glow-x: 50%; }
+
+  /* the preview's own switches, not part of the design */
+  .controls { position: fixed; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; font: 12px system-ui; }
+  .controls div { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 4px; display: flex; gap: 4px; align-items: center; }
+  .controls b { padding: 0 4px; }
+  .controls button { font: inherit; border: 0; border-radius: 6px; padding: 4px 8px; background: #eee; cursor: pointer; }
+  .controls button.on { background: #15181e; color: #fff; }
+
+  header { max-width: 1120px; margin: 0 auto; padding: 24px 24px 0; font: 500 18px "Martian Mono", monospace; letter-spacing: -0.02em; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 32px; }
+  h1 { margin: 0; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+  .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+  .point { display: flex; gap: 14px; align-items: flex-start; }
+  .point svg { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--paper); color: var(--signal); box-shadow: 0 1px 2px rgb(21 24 30 / 0.06); }
+  .point h2 { margin: 2px 0 2px; font-size: 16px; font-weight: 700; }
+  .point p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  /* Layout A: words left, tool right */
+  .layout-a main { grid-template-columns: 1fr minmax(0, 480px); align-items: center; column-gap: 72px; }
+  .layout-a .intro { display: grid; gap: 32px; }
+  .layout-a h1 { font-size: 44px; }
+  /* Layout B: centred headline, tool, then the 3 points in a row */
+  .layout-b main { max-width: 960px; justify-items: center; text-align: center; }
+  .layout-b .intro { display: contents; }
+  .layout-b h1 { font-size: 40px; max-width: 640px; order: 1; }
+  .layout-b .tool { order: 2; width: 100%; max-width: 560px; text-align: left; }
+  .layout-b .points { order: 3; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: left; margin-top: 8px; }
+  .layout-b .point { flex-direction: column; gap: 10px; }
+
+  /* the tool, as it looks in the app today */
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--tab); margin-bottom: 20px; }
+  .tabs span { flex: 1; text-align: center; padding: 11px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+  .tabs span.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(21 24 30 / 0.08); }
+  .card { background: var(--paper); border-radius: 16px; padding: 12px; box-shadow: 0 1px 2px rgb(21 24 30 / 0.06); }
+  .drop { border: 1.5px dashed var(--line); border-radius: 12px; min-height: 200px; display: grid; place-items: center; align-content: center; gap: 16px; color: var(--muted); }
+  .plus { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--signal); display: grid; place-items: center; color: var(--signal); }
+  .check { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 16px 0 12px; font-size: 14px; font-weight: 500; }
+  .check i { width: 16px; height: 16px; border: 1.5px solid var(--line-strong); border-radius: 3px; background: #fff; }
+  .share { display: block; width: 100%; max-width: 384px; margin: 0 auto; border: 0; border-radius: 12px; min-height: 48px; background: #c9cfd8; color: var(--muted); font: 600 16px Commissioner, sans-serif; }
+  .login { text-align: center; font-size: 14px; color: var(--muted); margin-top: 28px; }
+  .login b { color: var(--signal); }
+
+  /* phones: always stacked — headline, tool, points */
+  @media (max-width: 760px) {
+    .layout-a main, .layout-b main { grid-template-columns: 1fr; justify-items: stretch; text-align: left; }
+    .layout-a .intro { display: contents; }
+    h1, .layout-a h1, .layout-b h1 { font-size: 28px; order: 1; text-align: left; }
+    .tool, .layout-b .tool { order: 2; max-width: none; }
+    .points, .layout-b .points { order: 3; grid-template-columns: 1fr; }
+    .layout-b .point { flex-direction: row; }
+    .controls { top: auto; bottom: 12px; right: 12px; left: 12px; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body class="bg-pattern layout-a">
+  <div class="controls" aria-label="Preview switches">
+    <div><b>Background</b><button data-bg="bg-pattern" class="on">1a pattern</button><button data-bg="bg-glow">1b glow</button></div>
+    <div><b>Layout</b><button data-layout="layout-a" class="on">A side by side</button><button data-layout="layout-b">B centred</button></div>
+  </div>
+
+  <header>FlashShare</header>
+  <main>
+    <div class="intro">
+      <h1>Get a file off any computer, without logging into anything</h1>
+      <ul class="points">
+        <li class="point">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M2 19h20"/></svg>
+          <div><h2>Skip the email-to-yourself</h2><p>No signing in to email or chat apps, no adding contacts. Just a code.</p></div>
+        </li>
+        <li class="point">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v.01M14 20h.01M17 17h3v3"/></svg>
+          <div><h2>Easy to receive</h2><p>Type 4 characters, scan the QR code, or open the link.</p></div>
+        </li>
+        <li class="point">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg>
+          <div><h2>Gone in 10 minutes</h2><p>The code stops working after 10 minutes, or after one download if you choose.</p></div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tool">
+      <div class="tabs"><span class="on">Share file</span><span>Receive file</span></div>
+      <div class="card"><div class="drop"><div class="plus">+</div>Click to upload or drag a file here</div></div>
+      <div class="check"><i></i>Expires after one use</div>
+      <button class="share">Share</button>
+      <p class="login">No account needed to share or receive files. <b>Log in to save your history.</b></p>
+    </div>
+  </main>
+
+  <script>
+    // The switches only swap classes on <body>; the page itself is static.
+    const body = document.body
+    for (const button of document.querySelectorAll('.controls button')) {
+      button.addEventListener('click', () => {
+        const [kind, value] = button.dataset.bg ? ['bg', button.dataset.bg] : ['layout', button.dataset.layout]
+        for (const other of button.parentElement.querySelectorAll('button')) other.classList.toggle('on', other === button)
+        body.classList.remove(...[...body.classList].filter((c) => c.startsWith(kind + '-')))
+        body.classList.add(value)
+      })
+    }
+    // ?bg=bg-glow&layout=layout-b opens a combination directly (used for screenshots).
+    const params = new URLSearchParams(location.search)
+    for (const kind of ['bg', 'layout']) {
+      const value = params.get(kind)
+      if (value) document.querySelector(`[data-${kind}="${value}"]`)?.click()
+    }
+  </script>
+</body>
+</html>

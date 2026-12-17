@@ -1,29 +1,11 @@
-import type { FileKind } from '../utils/fileKind'
+import { extensionLabel, fileKind, type FileKind } from '../utils/fileKind'
 
-// A page with a folded corner, and a small mark inside for the kind of file.
-// One stroke style for all of them, drawn for a 48 × 48 box.
-const MARKS: Record<FileKind, React.ReactNode> = {
-  image: (
-    <>
-      <circle cx="19" cy="24" r="2.5" />
-      <path d="M13 36l7-7 4 4 5-6 6 9z" strokeLinejoin="round" />
-    </>
-  ),
-  video: <path d="M20 23v12l10-6z" strokeLinejoin="round" />,
-  audio: (
-    <>
-      <path d="M22 34V23l9-2v10" strokeLinejoin="round" />
-      <circle cx="19.5" cy="34" r="2.5" />
-      <circle cx="28.5" cy="31" r="2.5" />
-    </>
-  ),
-  pdf: <path d="M15 27h18M15 32h18M15 37h10" />,
-  archive: <path d="M24 12v3m0 3v3m0 3v3m-3 3h6v6h-6z" strokeLinejoin="round" />,
-  spreadsheet: <path d="M14 24h20v13H14zM14 30.5h20M21 24v13M28 24v13" strokeLinejoin="round" />,
-  slides: <path d="M14 24h20v11H14zM24 35v3M20 38h8" strokeLinejoin="round" />,
-  document: <path d="M15 24h18M15 29h18M15 34h12" />,
-  code: <path d="M20 26l-5 5 5 5M28 26l5 5-5 5" strokeLinejoin="round" />,
-  other: null,
+// Tailwind only generates classes it can find written out in full, so each colour is spelled out here
+// rather than built as `fill-kind-${kind}`.
+const LABEL_COLOURS: Record<FileKind, string> = {
+  pdf: 'fill-kind-pdf', document: 'fill-kind-document', spreadsheet: 'fill-kind-spreadsheet',
+  slides: 'fill-kind-slides', archive: 'fill-kind-archive', image: 'fill-kind-image', video: 'fill-kind-video',
+  audio: 'fill-kind-audio', code: 'fill-kind-code', other: 'fill-kind-other',
 }
 
 // Read out by screen readers, so the file type is announced along with its name.
@@ -32,25 +14,40 @@ const LABELS: Record<FileKind, string> = {
   spreadsheet: 'Spreadsheet', slides: 'Slides', document: 'Document', code: 'Code file', other: 'File',
 }
 
-/** The icon for a kind of file. */
-export default function FileIcon({ kind }: { kind: FileKind }) {
+type FileIconProps = {
+  /** The file's name, and its MIME type when the browser knows it (an empty string when it doesn't). */
+  file: { name: string; type: string }
+  /** Size classes. Defaults to 56 px, the size on Share and Receive. */
+  className?: string
+}
+
+/**
+ * A page with a folded corner and a coloured label showing the file's extension, in the style
+ * file managers use. The colour shows the kind of file; the label shows the exact extension.
+ */
+export default function FileIcon({ file, className = 'h-14 w-14' }: FileIconProps) {
+  const kind = fileKind(file)
   return (
-    <svg
-      role="img"
-      aria-label={LABELS[kind]}
-      viewBox="0 0 48 48"
-      className="h-14 w-14 text-signal"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-    >
-      <path d="M11 6h18l9 9v27a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" strokeLinejoin="round" />
-      <path d="M29 6v9h9" strokeLinejoin="round" />
-      {kind === 'pdf' && (
-        <text x="24" y="21" textAnchor="middle" fontSize="7" fontWeight="600" fill="currentColor" stroke="none">PDF</text>
-      )}
-      {MARKS[kind]}
+    <svg role="img" aria-label={LABELS[kind]} viewBox="0 0 48 48" className={className}>
+      <path
+        d="M10 4h20l10 10v28a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
+        className="fill-paper stroke-line-strong"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M30 4v8a2 2 0 0 0 2 2h8" className="fill-ground stroke-line-strong" strokeWidth="1.5" strokeLinejoin="round" />
+      <rect x="4" y="25" width="31" height="12" rx="2" className={LABEL_COLOURS[kind]} />
+      <text
+        x="19.5"
+        y="33.6"
+        textAnchor="middle"
+        fontSize="7.4"
+        fontWeight="700"
+        letterSpacing="-0.2"
+        className="fill-white font-mono"
+      >
+        {extensionLabel(file.name)}
+      </text>
     </svg>
   )
 }

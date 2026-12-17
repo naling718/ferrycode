@@ -7,7 +7,8 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApiClient, type ApiClient } from '../api/client'
 import type { ShareResult } from '../api/files'
-import SharePage, { type SentFile } from './SharePage'
+import type { SentFile } from '../share/sentStore'
+import SharePage from './SharePage'
 
 const notes = new File(['hello'], 'notes.txt', { type: 'text/plain' })
 
@@ -44,8 +45,8 @@ function renderSharePage(api: ApiClient) {
   render(<Harness />)
 }
 
-const fileInput = () => screen.getByLabelText(/Click to browse/)
-const sendButton = () => screen.getByRole('button', { name: 'Send' })
+const fileInput = () => screen.getByLabelText(/Click to upload/)
+const sendButton = () => screen.getByRole('button', { name: 'Share' })
 
 describe('SharePage', () => {
   afterEach(() => {
@@ -66,7 +67,7 @@ describe('SharePage', () => {
 
     await userEvent.upload(fileInput(), notes)
 
-    expect(screen.queryByText(/Click to browse/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Click to upload/)).not.toBeInTheDocument()
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
     expect(screen.getByText('5 B')).toBeInTheDocument()
     expect(sendButton()).toHaveFocus()
@@ -103,7 +104,7 @@ describe('SharePage', () => {
   it('selects a dropped file, like choosing one', () => {
     renderSharePage(fakeApi(shared()).api)
 
-    fireEvent.drop(screen.getByText(/Click to browse/), { dataTransfer: { files: [notes] } })
+    fireEvent.drop(screen.getByText(/Click to upload/), { dataTransfer: { files: [notes] } })
 
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
     expect(sendButton()).toBeEnabled()
@@ -112,20 +113,20 @@ describe('SharePage', () => {
   it('refuses several dropped files', () => {
     renderSharePage(fakeApi(shared()).api)
 
-    fireEvent.drop(screen.getByText(/Click to browse/), { dataTransfer: { files: [notes, notes] } })
+    fireEvent.drop(screen.getByText(/Click to upload/), { dataTransfer: { files: [notes, notes] } })
 
     expect(screen.getByRole('alert')).toHaveTextContent('Drop one file at a time')
     expect(sendButton()).toBeDisabled()
   })
 
-  it('sends Unlimited unless the One-time code switch is turned on', async () => {
+  it('sends Unlimited unless "Expires after one use" is ticked', async () => {
     const { api, requests } = fakeApi(shared('ONCE'))
     renderSharePage(api)
-    const toggle = screen.getByRole('switch', { name: 'One-time code' })
-    expect(toggle).not.toBeChecked()
+    const checkbox = screen.getByRole('checkbox', { name: 'Expires after one use' })
+    expect(checkbox).not.toBeChecked()
 
-    await userEvent.click(toggle)
-    expect(toggle).toBeChecked()
+    await userEvent.click(checkbox)
+    expect(checkbox).toBeChecked()
     await userEvent.upload(fileInput(), readableNotes)
     await userEvent.click(sendButton())
 
@@ -153,8 +154,12 @@ describe('SharePage', () => {
     expect(heading).toHaveFocus()
     expect(screen.getByText('K7PQ')).toBeInTheDocument()
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
-    expect(screen.getByText('Until it expires')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: `${window.location.origin}/receive/K7PQ` })).toBeInTheDocument()
+    expect(screen.getByText('5 B')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Document' })).toBeInTheDocument()
+    // No labels, and no mark for Unlimited, the default.
+    expect(screen.queryByText('Can be received')).not.toBeInTheDocument()
+    expect(screen.queryByText('One-time')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: `${window.location.host}/receive/K7PQ` })).toHaveAttribute('href', `${window.location.origin}/receive/K7PQ`)
     expect(screen.getByTitle('QR code for the receive link')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent(/Expires in (10:00|9:59)/)
   })
@@ -172,6 +177,27 @@ describe('SharePage', () => {
     expect(screen.getByRole('img', { name: 'PDF file' })).toBeInTheDocument()
   })
 
+  it('marks a One-time code on the ticket, so the sender knows only one person can receive it', async () => {
+    renderSharePage(fakeApi(shared('ONCE')).api)
+
+    await userEvent.upload(fileInput(), notes)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Expires after one use' }))
+    await userEvent.click(sendButton())
+
+    expect(await screen.findByText('One-time')).toBeInTheDocument()
+  })
+
+  it('copies the link from the bar under the code', async () => {
+    const user = userEvent.setup()
+    renderSharePage(fakeApi(shared()).api)
+
+    await user.upload(fileInput(), notes)
+    await user.click(sendButton())
+    await user.click(await screen.findByRole('button', { name: 'Copy link' }))
+
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/receive/K7PQ`)
+  })
+
   it('copies the code and says Copied', async () => {
     const user = userEvent.setup()
     renderSharePage(fakeApi(shared()).api)
@@ -184,22 +210,31 @@ describe('SharePage', () => {
     expect(await navigator.clipboard.readText()).toBe('K7PQ')
   })
 
-  it('shows the expired state when the countdown reaches 0', async () => {
+  it('when the countdown reaches 0, hides the code, link and QR code but keeps the file stub', async () => {
     // shouldAdvanceTime keeps a slow real clock running too, so user-event and promises still work.
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    renderSharePage(fakeApi(shared()).api)
+    renderSharePage(fakeApi(shared('ONCE')).api)
 
     await user.upload(fileInput(), notes)
+    await user.click(screen.getByRole('checkbox', { name: 'Expires after one use' }))
     await user.click(sendButton())
     await screen.findByRole('heading', { name: 'Your code' })
 
     act(() => vi.advanceTimersByTime(10 * 60 * 1000))
 
-    expect(screen.getByRole('heading', { name: 'This code has expired.' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'This code has expired.' })
+    await vi.waitFor(() => expect(heading).toHaveFocus())
     expect(screen.queryByText('K7PQ')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('QR code for the receive link')).not.toBeInTheDocument()
+    // The stub says which file the expired code was for.
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    expect(screen.getByText('5 B')).toBeInTheDocument()
+    expect(screen.getByText('One-time')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Send another file' }))
+    await user.click(screen.getByRole('button', { name: 'Share another file' }))
     expect(sendButton()).toBeDisabled()
   })
 
@@ -215,7 +250,18 @@ describe('SharePage', () => {
     expect(sendButton()).toBeEnabled()
   })
 
-  it('shows Sending… and disables the button while the upload runs', async () => {
+  it('shows the daily upload limit message, which says when to try again', async () => {
+    const message = "You've reached your daily upload limit (500 MB). Try again in about 3 hours, or log in for a higher limit."
+    renderSharePage(fakeApi(() => jsonResponse(429, { status: 429, error: 'Too Many Requests', message })).api)
+
+    await userEvent.upload(fileInput(), notes)
+    await userEvent.click(sendButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+  })
+
+  it('shows Sharing… and disables the button while the upload runs', async () => {
     let finish: (response: Response) => void = () => {}
     const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))
     renderSharePage(createApiClient({ baseUrl: 'http://api.test', fetch }))
@@ -223,7 +269,7 @@ describe('SharePage', () => {
     await userEvent.upload(fileInput(), notes)
     await userEvent.click(sendButton())
 
-    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sharing…' })).toBeDisabled()
     await act(async () => finish(shared()()))
     expect(await screen.findByRole('heading', { name: 'Your code' })).toBeInTheDocument()
   })

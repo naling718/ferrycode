@@ -14,7 +14,7 @@ describe('tokenStore', () => {
     saveToken('jwt-1', 3600)
 
     expect(getToken()).toBe('jwt-1')
-    expect(sessionStorage.getItem('flashshare.session')).toContain('jwt-1')
+    expect(sessionStorage.getItem('ferrycode.session')).toContain('jwt-1')
 
     vi.advanceTimersByTime(3600 * 1000)
     expect(getToken()).toBeNull()

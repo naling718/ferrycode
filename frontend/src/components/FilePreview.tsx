@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { canPreview, fileKind } from '../utils/fileKind'
+import { canPreview } from '../utils/fileKind'
 import FileIcon from './FileIcon'
 
 /**
@@ -23,7 +23,7 @@ export default function FilePreview({ file }: { file: File }) {
     return () => URL.revokeObjectURL(url)
   }, [file, showImage])
 
-  if (!showImage) return <FileIcon kind={fileKind(file)} />
+  if (!showImage) return <FileIcon file={file} />
   return (
     <img
       ref={imageRef}
