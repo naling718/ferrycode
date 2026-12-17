@@ -8,6 +8,8 @@ import com.naling.lightstream.model.ClaimMode;
 import com.naling.lightstream.model.FileMetadata;
 import com.naling.lightstream.service.FileShareAndClaimService;
 import com.naling.lightstream.service.FileStorageService;
+import com.naling.lightstream.service.UploadQuotaService;
+import com.naling.lightstream.exception.UploadQuotaExceededException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,9 @@ public class FileShareAndClaimControllerTest {
 
     @MockitoBean
     private StringRedisTemplate redisTemplate;
+
+    @MockitoBean
+    private UploadQuotaService uploadQuotaService;
 
     private ValueOperations<String, String> valueOps;
 
@@ -156,12 +161,53 @@ public class FileShareAndClaimControllerTest {
 
     @Test
     void tooManyClaimsReturns429() throws Exception{
-        when(valueOps.increment(anyString())).thenReturn(11L);
+        when(valueOps.increment(anyString())).thenReturn(60L);
+        mockMvc.perform(post("/api/v1/file/claim/AB3K")).andExpect(status().isNotFound()); // the 60th claim still goes through
+
+        when(valueOps.increment(anyString())).thenReturn(61L);
 
         mockMvc.perform(post("/api/v1/file/claim/AB3K"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.message").value("Too many requests"));
-        verify(fileShareAndClaimService, never()).claim(any(), anyString());
+        verify(fileShareAndClaimService, times(1)).claim(any(), anyString()); // only the 60th reached the service
+    }
+
+    @Test
+    void shareOverTheDailyLimitReturns429AndStoresNothing() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        doThrow(new UploadQuotaExceededException("You've reached your daily upload limit (500 MB). Try again in about 3 hours, or log in for a higher limit."))
+                .when(uploadQuotaService).checkRoom(isNull(), anyString(), eq(5L));
+
+        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").value("You've reached your daily upload limit (500 MB). Try again in about 3 hours, or log in for a higher limit."));
+        verify(fileShareAndClaimService, never()).share(any(), any(), any());
+        verify(uploadQuotaService, never()).record(any(), anyString(), anyLong());
+    }
+
+    @Test
+    void shareCountsTheFileSizeAfterStoringIt() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        when(fileShareAndClaimService.share(any(), any(), any())).thenReturn(new ShareResponse("AB3K", ClaimMode.ONCE, Instant.now()));
+
+        mockMvc.perform(multipart("/api/v1/file/share").file(file).with(jwt().jwt(j -> j.subject("7"))))
+                .andExpect(status().isCreated());
+
+        // logged in: counted per account (7), checked before the share and counted after it
+        var order = inOrder(uploadQuotaService, fileShareAndClaimService);
+        order.verify(uploadQuotaService).checkRoom(eq(7L), anyString(), eq(5L));
+        order.verify(fileShareAndClaimService).share(eq(7L), any(), any());
+        order.verify(uploadQuotaService).record(eq(7L), anyString(), eq(5L));
+    }
+
+    @Test
+    void failedShareDoesNotUseUpTheQuota() throws Exception{
+        MockMultipartFile file = new MockMultipartFile("file", "hello.txt", "text/plain", "hello".getBytes());
+        when(fileShareAndClaimService.share(any(), any(), any())).thenThrow(new QueryTimeoutException("redis slow"));
+
+        mockMvc.perform(multipart("/api/v1/file/share").file(file))
+                .andExpect(status().isServiceUnavailable());
+        verify(uploadQuotaService, never()).record(any(), anyString(), anyLong());
     }
 
     @Test

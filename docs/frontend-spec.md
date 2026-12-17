@@ -59,7 +59,8 @@ The full direction is in `design/DIRECTION.md`. In short:
 | The backend does **not** uppercase codes: `k7pq` gives 404 | Claim input must uppercase |
 | A code expires 10 minutes after sharing (`expiresAt` in the share response) | Share countdown |
 | `GET /file/claim/{code}` does not use up a code; `POST` does (for ONCE) | Claim must never auto-download |
-| Rate limits per 5 minutes: 10 claim requests (GET and POST both count), 30 shares, 10 login or register attempts | Error messages, Claim flow |
+| Rate limits per 5 minutes: 60 claim requests (GET and POST both count; high because a whole school often shares one IP address), 30 shares, 10 login or register attempts | Error messages, Claim flow |
+| Daily upload limit: 500 MB per IP address, or 2 GB per account when logged in, counted from the first upload for 24 hours. Over it, a share gets a 429 whose message says the limit and when to try again | Share error |
 | Files are at most 50 MB | Share validation |
 | A JWT lasts 1 hour (`expiresIn` = 3600 seconds) | Auth |
 | Register returns the new user, not a token | Register flow (D4) |
@@ -115,7 +116,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 | Several files dropped or chosen | "Drop one file at a time". None of them is kept |
 | File over 50 MB | Rejected before upload: "File must be at most 50 MB" (no request sent) |
 | Empty file (0 bytes) | Rejected before upload: "File must not be empty" |
-| 429 | Message shown. Retrying is allowed |
+| 429 | Message shown. Retrying is allowed. For the daily upload limit the message is the backend's, e.g. "You've reached your daily upload limit (500 MB). Try again in about 3 hours, or log in for a higher limit." |
 | 503 storage down | Message shown ("Storage is temporarily unavailable") |
 
 Acceptance criteria:
@@ -156,7 +157,7 @@ Acceptance criteria:
 | A pasted code | Cleaned and looked up straight away |
 | Opened from a link `/receive/K7PQ` | The code is filled in and the preview loads by itself. **The download never starts by itself**: for One-time codes that would use the code up, for example when a link preview bot opens the URL |
 | One-time code claimed by someone else between preview and download | The POST returns 404: show the Not found state |
-| 429 | Message shown. Each claim uses 2 of the 10 requests per 5 minutes |
+| 429 | Message shown. Each claim uses 2 of the 60 requests per 5 minutes |
 
 Acceptance criteria:
 - [ ] The input uppercases, strips spaces and rejects characters outside the alphabet
@@ -269,7 +270,7 @@ Several files at once, password reset, deleting history items, dark mode, other 
 1. **Codes are case-sensitive.** The frontend uppercases them, but someone using curl or another client can still get a 404 for `k7pq`. Should the backend normalise codes too?
 2. **`Retry-After` is exposed in CORS but never sent.** Either send it on 429 (the UI could then say "try again in 3 minutes") or remove it from the CORS settings.
 3. **The 404 for a claim doesn't say why** (wrong, expired or already used). That is arguably safer, since it reveals nothing about which codes exist. Keep as is?
-4. **The 429 message is generic** ("Too many requests"). A message per limit would read better.
+4. **The 429 message is generic** ("Too many requests") for the request rate limits. The daily upload limit already has its own message; the others could follow.
 
 ## Build order
 

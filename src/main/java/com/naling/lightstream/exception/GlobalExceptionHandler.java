@@ -67,6 +67,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
     }
 
+    @ExceptionHandler(UploadQuotaExceededException.class)
+    public ResponseEntity<ApiError> handleUploadQuota(UploadQuotaExceededException ex){
+        ApiError body = new ApiError(429, "Too Many Requests", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+    }
+
     @ExceptionHandler({RedisConnectionFailureException.class, QueryTimeoutException.class, SdkClientException.class})
     public ResponseEntity<ApiError> handleRedisDown(Exception ex){
         ApiError body = new ApiError(503, "Service Unavailable", "Storage is temporarily unavailable");

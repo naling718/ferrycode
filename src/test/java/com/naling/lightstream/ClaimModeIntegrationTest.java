@@ -46,7 +46,7 @@ public class ClaimModeIntegrationTest {
     @BeforeEach
     void setUp() {
         userRepository.deleteAll();
-        // claims and info calls count toward the claim limit (10 per 5 min): reset it for each test
+        // claims and info calls count toward the claim limit (60 per 5 min): reset it for each test
         redisTemplate.delete(redisTemplate.keys("ratelimit:*"));
     }
 

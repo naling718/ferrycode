@@ -250,6 +250,17 @@ describe('SharePage', () => {
     expect(sendButton()).toBeEnabled()
   })
 
+  it('shows the daily upload limit message, which says when to try again', async () => {
+    const message = "You've reached your daily upload limit (500 MB). Try again in about 3 hours, or log in for a higher limit."
+    renderSharePage(fakeApi(() => jsonResponse(429, { status: 429, error: 'Too Many Requests', message })).api)
+
+    await userEvent.upload(fileInput(), notes)
+    await userEvent.click(sendButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+  })
+
   it('shows Sharing… and disables the button while the upload runs', async () => {
     let finish: (response: Response) => void = () => {}
     const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)))

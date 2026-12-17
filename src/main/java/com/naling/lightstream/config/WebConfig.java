@@ -16,7 +16,8 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     public void addInterceptors(InterceptorRegistry registry){
-        registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit:", 10, Duration.ofMinutes(5)))
+        // 60, not 10: a whole classroom often shares one IP address, and guessing a code still takes far more tries
+        registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit:", 60, Duration.ofMinutes(5)))
                 .addPathPatterns("/api/v1/file/claim/**");
         registry.addInterceptor(new RateLimitInterceptor(redisTemplate, "ratelimit:share:", 30, Duration.ofMinutes(5)))
                 .addPathPatterns("/api/v1/file/share");
