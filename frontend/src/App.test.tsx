@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -22,6 +22,23 @@ describe('App routing', () => {
     renderAt('/')
     expect(screen.getByText('FlashShare')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Share a file' })).toBeInTheDocument()
+  })
+
+  it('has one headline for the whole page, on both tabs', () => {
+    renderAt('/receive')
+    const headline = screen.getByRole('heading', { level: 1 })
+    expect(headline).toHaveTextContent('Get a file off any computer, without logging into anything')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('lists the three selling points', () => {
+    renderAt('/')
+    const points = within(screen.getByRole('region', { name: 'Why FlashShare' })).getAllByRole('listitem')
+    expect(points.map((point) => within(point).getByRole('heading').textContent)).toEqual([
+      'Skip the email-to-yourself',
+      'Easy to receive',
+      'Gone in 10 minutes',
+    ])
   })
 
   it('shows the receive page for a link with a code', () => {

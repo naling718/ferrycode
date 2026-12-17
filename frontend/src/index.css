@@ -105,6 +105,15 @@
 
 @layer components {
   /* Ticket paper: serrated top and bottom edges, cut with two repeating triangle masks. */
+  .page-glow {
+    /* A soft cobalt light behind the tool, and a fainter one low on the left. Built from the signal token
+       with color-mix, so it follows the theme. Purely decorative: it sits behind everything. */
+    background-image:
+      radial-gradient(ellipse 50% 40rem at 50% 18rem, color-mix(in oklab, var(--color-signal) 18%, transparent), transparent 70%),
+      radial-gradient(ellipse 35% 25rem at 10% 90%, color-mix(in oklab, var(--color-signal) 7%, transparent), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
   .ticket-edges {
     --tooth: 8px;
     mask:

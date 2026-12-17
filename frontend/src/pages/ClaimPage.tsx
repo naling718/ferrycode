@@ -138,7 +138,7 @@ export default function ClaimPage({ api = defaultApi, onClaimed }: Props) {
   return (
     <section>
       {/* Hidden on screen (the tab already says "Receive file") but kept for screen reader users. */}
-      <h1 className="sr-only">Receive a file</h1>
+      <h2 className="sr-only">Receive a file</h2>
 
       {step.name === 'found' ? (
         <FoundFile

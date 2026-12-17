@@ -97,7 +97,7 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
     <section>
       {/* Hidden on screen (the tab already says "Share file") but kept for screen reader users,
           who move around a page by its headings. */}
-      <h1 className="sr-only">Share a file</h1>
+      <h2 className="sr-only">Share a file</h2>
 
       {result ? (
         // key: a new send starts with a fresh "expired" state.

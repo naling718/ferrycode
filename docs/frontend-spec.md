@@ -9,13 +9,19 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 ## Layout
 - The top: 
-  - top left: FlashShare (brand name)
+  - top left: the brand mark (the cobalt ticket with a bolt, the same as the favicon) and FlashShare
   - top right: 
     - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to share or receive; the only way in is "Log in to save your history." at the bottom
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
+- The headline, centred above the tabs on both tabs (left-aligned on phones), the page's only `<h1>`, semibold (not bold), 24 px on phones and 30 px on wider screens: "Get a file off any computer, without logging into anything". Each tab's own title ("Share a file", "Receive a file") is a hidden `<h2>` under it
 - The middle:
-  - first line (tab): Share file, Receive file. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
+  - first line (tab): Share file (↑), Receive file (↓). The selected tab is a raised white button with a border and shadow; the other lights up on hover, so both clearly read as buttons. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
   - below: the Share and Receive features area. A share result stays when the user switches tabs and back, and after a refresh (D7)
+- Under the tool, three selling points (a section titled "Why FlashShare" for screen readers), side by side on wide screens and stacked on phones, each with a small cobalt line icon on a white tile, to the left of its words and vertically centred on them:
+  - **Skip the email-to-yourself**: No signing in to email or chat apps, no adding contacts. Just a code. (laptop icon)
+  - **Easy to receive**: Type 4 characters, scan the QR code, or open the link. (QR icon)
+  - **Gone in 10 minutes**: The code stops working after 10 minutes, or after one download if you choose. (stopwatch icon)
+  Every claim must be true of the backend. It says "the code stops working", never "the file is deleted": a logged-in sender's file stays in History for 7 days.
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
   - haven't logged in: only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title, no box), which opens the same dialog
@@ -40,6 +46,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 - **Colours:** cool light grey ground `#ECEFF3`, white paper `#FFFFFF`, near-black ink `#15181E`, muted text `#5B6270`, lines `#C9CFD8`, cobalt signal `#2F55D4`. Cobalt is for actions and focus only; red is kept for errors and the PDF label. Amber (`#92400E` on `#FEF3C7`) is for time running out: the countdown pill. The ticket's stub is tinted `#F5F7FA`. Codes and timers use monospace tabular numbers so digits don't shift.
 - **File icons:** our own drawing in the style file managers use: a white page with a folded corner and a coloured label showing the file's extension in capitals (at most 4 letters, "FILE" when there is none). The colour shows the kind: PDF red, documents blue, spreadsheets green, slides orange, archives amber, images teal, video purple, audio pink, code slate, anything else grey (tokens `--color-kind-*`, white text at 4.5:1 or more). 56 px on Send and Receive; History rows start at 40 px. Screen readers hear the kind ("PDF file"), not the label.
 - **Type:** Martian Mono for codes, sizes and the timer (data a person reads or types), Commissioner for everything else. Both self-hosted (OFL), no requests to Google.
+- **Background:** the grey ground with a soft cobalt glow behind the headline and tool, and a fainter one low on the left (`.page-glow` in `index.css`, made from the signal token with `color-mix`). Chosen over a perforation pattern and over plain grey (preview: `design/background-preview.html`).
 - **The ticket:** white paper with serrated top and bottom edges and dashed tear lines between its parts.
 - **Motion:** the ticket prints down in about 400 ms, Copied ticks. Nothing else moves. With reduced motion, everything appears in place.
 - **Tokens:** every colour and font is a Tailwind theme token in `frontend/src/index.css`. Components use the tokens (`bg-signal`), never raw colours.
