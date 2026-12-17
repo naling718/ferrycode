@@ -17,12 +17,12 @@ describe('CopyButton', () => {
 
   it('tells screen readers what it copies, and copies it', async () => {
     const user = userEvent.setup()
-    render(<CopyButton text="https://flashshare.example/receive/K7PQ" what="link" />)
+    render(<CopyButton text="https://ferrycode.example/receive/K7PQ" what="link" />)
 
     const button = screen.getByRole('button', { name: 'Copy link' })
 
     await user.click(button)
-    expect(await navigator.clipboard.readText()).toBe('https://flashshare.example/receive/K7PQ')
+    expect(await navigator.clipboard.readText()).toBe('https://ferrycode.example/receive/K7PQ')
   })
 
   it('as an icon, still has a name for screen readers and a tooltip, and says Copied', async () => {

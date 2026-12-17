@@ -20,7 +20,7 @@ function renderAt(path: string) {
 describe('App routing', () => {
   it('shows the brand and the send page at /', () => {
     renderAt('/')
-    expect(screen.getByText('FlashShare')).toBeInTheDocument()
+    expect(screen.getByText('Ferrycode')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Share a file' })).toBeInTheDocument()
   })
 
@@ -33,7 +33,7 @@ describe('App routing', () => {
 
   it('lists the three selling points', () => {
     renderAt('/')
-    const points = within(screen.getByRole('region', { name: 'Why FlashShare' })).getAllByRole('listitem')
+    const points = within(screen.getByRole('region', { name: 'Why Ferrycode' })).getAllByRole('listitem')
     expect(points.map((point) => within(point).getByRole('heading').textContent)).toEqual([
       'Skip the email-to-yourself',
       'Easy to receive',

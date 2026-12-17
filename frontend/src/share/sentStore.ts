@@ -12,7 +12,7 @@ import type { ShareResult } from '../api/files'
  */
 export type SentFile = { share: ShareResult; fileName: string; size: number }
 
-const STORAGE_KEY = 'flashshare.lastShare'
+const STORAGE_KEY = 'ferrycode.lastShare'
 
 /**
  * The stored value is checked field by field: it comes from outside the app (an older version of

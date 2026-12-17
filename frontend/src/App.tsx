@@ -54,7 +54,7 @@ export default function App({ api }: { api?: ApiClient }) {
             <path className="fill-signal" d="M5 6h22a2 2 0 0 1 2 2v5a3 3 0 0 0 0 6v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a3 3 0 0 0 0-6V8a2 2 0 0 1 2-2z" />
             <path className="fill-white" d="M17.5 9 11 17.5h4.5L14 23l7-8.5h-4.6z" />
           </svg>
-          FlashShare
+          Ferrycode
         </span>
         <UserMenu />
       </header>

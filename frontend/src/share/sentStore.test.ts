@@ -25,7 +25,7 @@ describe('sentStore', () => {
     ['an unknown mode', JSON.stringify({ ...sent, share: { ...sent.share, mode: 'TWICE' } })],
     ['a date that is not a date', JSON.stringify({ ...sent, share: { ...sent.share, expiresAt: 'soon' } })],
   ])('treats %s as nothing, instead of crashing the page', (_, raw) => {
-    sessionStorage.setItem('flashshare.lastShare', raw)
+    sessionStorage.setItem('ferrycode.lastShare', raw)
     expect(loadSent()).toBeNull()
   })
 })
