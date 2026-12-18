@@ -4,15 +4,15 @@ One-time setup for the live site. Do the steps in order; each one says what it's
 
 | Part | Where it runs | Address |
 |---|---|---|
-| Frontend (React) | Cloudflare Pages, free | `https://lightstream.ferrycode.com` |
-| Backend, Postgres, Redis, Caddy | One Hetzner CX23 server, Docker Compose (`deploy/`) | `https://lightstream-api.ferrycode.com` |
+| Frontend (React) | Cloudflare Pages, free | `https://lightstream.ferrycode.app` |
+| Backend, Postgres, Redis, Caddy | One Hetzner CX23 server, Docker Compose (`deploy/`) | `https://lightstream-api.ferrycode.app` |
 | Uploaded files | AWS S3, Frankfurt | private bucket |
 
-Expected cost: about €6 a month for the server, about €10–13 a year for the domain, cents for S3.
+Expected cost: about €6 a month for the server, about €13 a year for the domain (`.app` renews at $14.20), cents for S3.
 
 ## 1. Domain (Cloudflare Registrar)
 
-1. Create a Cloudflare account and buy `ferrycode.com` under **Domain Registration**. Cloudflare sells domains at cost, and its DNS is then already set up.
+1. Create a Cloudflare account and buy `ferrycode.app` under **Domain Registration**. Cloudflare sells domains at cost, and its DNS is then already set up.
 2. Nothing else for now; the DNS records come in steps 4 and 6.
 
 ## 2. AWS S3 (file storage)
@@ -51,7 +51,7 @@ Expected cost: about €6 a month for the server, about €10–13 a year for th
 
 ## 4. DNS for the API
 
-In Cloudflare → `ferrycode.com` → **DNS**, add an **A** record: name `lightstream-api`, value the server's IPv4, proxy status **DNS only** (grey cloud). Caddy on the server gets its own HTTPS certificate, which needs requests to reach it directly.
+In Cloudflare → `ferrycode.app` → **DNS**, add an **A** record: name `lightstream-api`, value the server's IPv4, proxy status **DNS only** (grey cloud). Caddy on the server gets its own HTTPS certificate, which needs requests to reach it directly.
 
 ## 5. Server files and secrets
 
@@ -65,8 +65,8 @@ In Cloudflare → `ferrycode.com` → **DNS**, add an **A** record: name `lights
 
 1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git**, pick this repository.
 2. Build settings: root directory `frontend`, build command `npm run build`, output directory `dist`.
-3. Environment variable: `VITE_API_BASE_URL` = `https://lightstream-api.ferrycode.com`.
-4. After the first build: **Custom domains → Set up**, `lightstream.ferrycode.com`. Cloudflare adds the DNS record itself.
+3. Environment variable: `VITE_API_BASE_URL` = `https://lightstream-api.ferrycode.app`.
+4. After the first build: **Custom domains → Set up**, `lightstream.ferrycode.app`. Cloudflare adds the DNS record itself.
 
 Unknown paths such as `/history` are served `index.html` automatically, so React Router works on refresh.
 
@@ -87,7 +87,7 @@ Unknown paths such as `/history` are served `index.html` automatically, so React
    - **Secrets** tab: `DEPLOY_SSH_KEY` = the whole of `~/.ssh/lightstream_deploy` (the private file, without `.pub`), and `DEPLOY_KNOWN_HOSTS` = the output of step 3.
 5. Start a deploy: **Actions → Deploy → Run workflow** (on `main`), or merge any PR.
 
-Check: `https://lightstream-api.ferrycode.com/api/v1/me` answers 401 (not logged in), and the site at `https://lightstream.ferrycode.com` can send and receive a file.
+Check: `https://lightstream-api.ferrycode.app/api/v1/me` answers 401 (not logged in), and the site at `https://lightstream.ferrycode.app` can send and receive a file.
 
 ## Running the server by hand
 
