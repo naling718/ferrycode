@@ -21,7 +21,7 @@ describe('App routing', () => {
   it('shows the brand and the send page at /', () => {
     renderAt('/')
     expect(screen.getByText('Ferrycode')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Share a file' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Send a file' })).toBeInTheDocument()
   })
 
   it('has one headline for the whole page, on both tabs', () => {
@@ -73,7 +73,7 @@ describe('the last share survives a refresh (D7)', () => {
       'POST /api/v1/file/share': () => jsonResponse(201, { claimCode: 'K7PQ', expiresAt: inTenMinutes(), mode: 'UNLIMITED' }),
     })
     await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hello'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
     await screen.findByText('K7PQ')
 
     // A refresh: the whole app goes away and starts again; only sessionStorage is left.
@@ -95,11 +95,11 @@ describe('the last share survives a refresh (D7)', () => {
     expect(screen.queryByText('K7PQ')).not.toBeInTheDocument()
   })
 
-  it('forgets the ticket after "Share another file"', async () => {
+  it('forgets the ticket after "Send another file"', async () => {
     saveSent({ share: { claimCode: 'K7PQ', expiresAt: inTenMinutes(), mode: 'UNLIMITED' }, fileName: 'notes.txt', size: 5 })
     const first = renderApp()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Share another file' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send another file' }))
     first.unmount()
     renderApp()
 

@@ -45,7 +45,7 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
   const [sharing, setSharing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [justShared, setJustShared] = useState(false)
-  // True after Remove or "Share another file", so the drop area gets the focus when it comes back.
+  // True after Remove or "Send another file", so the drop area gets the focus when it comes back.
   const [focusDropZone, setFocusDropZone] = useState(false)
   const shareButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -95,9 +95,9 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
 
   return (
     <section>
-      {/* Hidden on screen (the tab already says "Share file") but kept for screen reader users,
+      {/* Hidden on screen (the tab already says "Send file") but kept for screen reader users,
           who move around a page by its headings. */}
-      <h2 className="sr-only">Share a file</h2>
+      <h2 className="sr-only">Send a file</h2>
 
       {result ? (
         // key: a new send starts with a fresh "expired" state.
@@ -127,7 +127,7 @@ export default function SharePage({ result, onResult, api = defaultApi }: Props)
           <ErrorMessage message={error} />
 
           <button ref={shareButtonRef} type="submit" disabled={!file || sharing} className={`mx-auto block w-full max-w-sm ${primaryButton}`}>
-            {sharing ? 'Sharing…' : 'Share'}
+            {sharing ? 'Sending…' : 'Send'}
           </button>
         </form>
       )}
@@ -192,7 +192,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
             <TicketStub sent={sent} />
           </div>
         </div>
-        <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Share another file</button>
+        <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Send another file</button>
       </div>
     )
   }
@@ -250,7 +250,7 @@ function Ticket({ sent, focusHeading, onShareAnother }: TicketProps) {
         </div>
       </div>
 
-      <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Share another file</button>
+      <button type="button" onClick={onShareAnother} className={`mx-auto block w-full max-w-sm ${secondaryButton}`}>Send another file</button>
     </div>
   )
 }

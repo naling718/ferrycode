@@ -22,7 +22,7 @@ export default function HistoryPanel({ refreshKey, api = defaultApi }: Props) {
   if (!user) {
     return (
       <p className="mt-8 text-center text-sm text-muted">
-        No account needed to share or receive files.{' '}
+        No account needed to send or receive files.{' '}
         {/* The whole phrase is the link text, so screen readers hear more than a bare "Log in". */}
         <button type="button" onClick={openAuthDialog} className="font-semibold text-signal underline-offset-4 hover:underline">
           Log in to save your history.
@@ -110,7 +110,7 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
     return (
       <div className="space-y-2">
         <DownloadError error={downloadError} />
-        <p className={`${box} text-muted`}>Nothing here yet. Files you share or receive while logged in will appear here.</p>
+        <p className={`${box} text-muted`}>Nothing here yet. Files you send or receive while logged in will appear here.</p>
       </div>
     )
   }
@@ -129,7 +129,7 @@ function HistoryList({ refreshKey, api }: { refreshKey: number; api: ApiClient }
                 <p title={item.fileName} className="truncate text-sm font-semibold">{item.fileName}</p>
                 <p className="text-xs text-muted">
                   <DirectionArrow type={item.type} />
-                  {item.type === 'SHARED' ? 'Shared' : 'Received'} · {formatBytes(item.size)} ·{' '}
+                  {item.type === 'SHARED' ? 'Sent' : 'Received'} · {formatBytes(item.size)} ·{' '}
                   <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
                 </p>
               </div>
