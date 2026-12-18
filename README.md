@@ -1,6 +1,6 @@
 # Ferrycode
 
-[![CI](https://github.com/naling718/lightstream-rebuild/actions/workflows/ci.yml/badge.svg)](https://github.com/naling718/lightstream-rebuild/actions/workflows/ci.yml)
+[![CI](https://github.com/naling718/ferrycode/actions/workflows/ci.yml/badge.svg)](https://github.com/naling718/ferrycode/actions/workflows/ci.yml)
 
 Move a file from any computer to any device with a 4-character code, without logging in on that computer.
 

@@ -72,9 +72,9 @@ Unknown paths such as `/history` are served `index.html` automatically, so React
 
 ## 7. Automatic deploys from GitHub
 
-`.github/workflows/deploy.yml` runs after CI passes on `main`. It builds the backend image, pushes it to `ghcr.io/naling718/lightstream-rebuild`, then copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server and restarts what changed. It never touches the server's `.env`.
+`.github/workflows/deploy.yml` runs after CI passes on `main`. It builds the backend image, pushes it to `ghcr.io/naling718/ferrycode`, then copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server and restarts what changed. It never touches the server's `.env`.
 
-1. **Make the image public, once.** After the workflow's first run, open GitHub → your profile → **Packages → lightstream-rebuild → Package settings → Change visibility → Public**. Until then the server can't pull it.
+1. **Make the image public, once.** After the workflow's first run, open GitHub → your profile → **Packages → ferrycode → Package settings → Change visibility → Public**. Until then the server can't pull it.
 2. **A deploy key, used only by GitHub.** On your Mac:
 
    ```sh
@@ -102,7 +102,7 @@ docker compose pull && docker compose up -d   # what the workflow does
 **Roll back** to an earlier version: every image is also tagged with its commit, e.g. `522ac24` (see **Packages** on GitHub).
 
 ```sh
-APP_IMAGE=ghcr.io/naling718/lightstream-rebuild:522ac24 docker compose up -d app
+APP_IMAGE=ghcr.io/naling718/ferrycode:522ac24 docker compose up -d app
 ```
 
 This lasts until the next deploy, which goes back to `latest`. To stay on the old version, revert the bad commit on `main`; the revert then deploys normally.

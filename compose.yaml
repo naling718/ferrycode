@@ -1,3 +1,6 @@
+# A fixed project name, so containers and volumes are named ferrycode_* whatever the folder is called.
+name: ferrycode
+
 services:
   redis:
     image: redis:7
