@@ -2,7 +2,7 @@
   "openapi" : "3.1.0",
   "info" : {
     "description" : "Share a file with a 4-character code and claim it on another device.",
-    "title" : "Lightstream API",
+    "title" : "Ferrycode API",
     "version" : "v1"
   },
   "servers" : [ {
