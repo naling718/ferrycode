@@ -1,7 +1,10 @@
+# A fixed project name, so containers and volumes are named ferrycode_* whatever the folder is called.
+name: ferrycode
+
 services:
   redis:
     image: redis:7
-    container_name: lightstream-redis
+    container_name: ferrycode-redis
     ports:
       - "6379:6379"
     volumes:
@@ -9,26 +12,26 @@ services:
 
   storage:
     image: rustfs/rustfs:1.0.4
-    container_name: lightstream-storage
+    container_name: ferrycode-storage
     ports:
       - "9000:9000"
       - "9001:9001"
     environment:
-      - RUSTFS_ACCESS_KEY=lightstream
-      - RUSTFS_SECRET_KEY=lightstream-secret
+      - RUSTFS_ACCESS_KEY=ferrycode
+      - RUSTFS_SECRET_KEY=ferrycode-secret
       - RUSTFS_CONSOLE_ENABLE=true
     volumes:
       - storage-data:/data
 
   postgres:
     image: postgres:17
-    container_name: lightstream-postgres
+    container_name: ferrycode-postgres
     ports:
       - "5432:5432"
     environment:
-      - POSTGRES_DB=lightstream
-      - POSTGRES_USER=lightstream
-      - POSTGRES_PASSWORD=lightstream-secret
+      - POSTGRES_DB=ferrycode
+      - POSTGRES_USER=ferrycode
+      - POSTGRES_PASSWORD=ferrycode-secret
     volumes:
       - postgres-data:/var/lib/postgresql/data
 

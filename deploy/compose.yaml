@@ -2,6 +2,9 @@
 # Only Caddy is reachable from the internet (ports 80 and 443); the app, Postgres and Redis are
 # reachable only from inside this stack, by service name (app, postgres, redis).
 
+# A fixed project name, so volume names don't depend on the folder the files were copied to.
+name: ferrycode
+
 services:
   caddy:
     image: caddy:2
@@ -23,7 +26,7 @@ services:
           memory: 128m
 
   app:
-    image: ${APP_IMAGE:-ghcr.io/naling718/lightstream-rebuild:latest}
+    image: ${APP_IMAGE:-ghcr.io/naling718/ferrycode:latest}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -42,13 +45,13 @@ services:
     image: postgres:17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: lightstream
-      POSTGRES_USER: lightstream
+      POSTGRES_DB: ferrycode
+      POSTGRES_USER: ferrycode
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lightstream -d lightstream"]
+      test: ["CMD-SHELL", "pg_isready -U ferrycode -d ferrycode"]
       interval: 5s
       timeout: 3s
       retries: 10

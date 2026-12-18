@@ -1,4 +1,4 @@
-# CLAUDE.md — Project Rules for Lightstream
+# CLAUDE.md — Project Rules for Ferrycode
 
 ## Tech Stack
 - Backend: Java 21, Spring Boot 4 (Jackson 3: `tools.jackson.*`, not `com.fasterxml.jackson.*`), Maven, PostgreSQL with Flyway migrations, Redis, S3-compatible storage (RustFS).
