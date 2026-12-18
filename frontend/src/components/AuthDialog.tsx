@@ -109,6 +109,14 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
     setServerError(null)
   }
 
+  // Typing again starts a new attempt: an answer to the last one would only look like an answer to this one.
+  function edit(setValue: (value: string) => void) {
+    return (value: string) => {
+      setValue(value)
+      setServerError(null)
+    }
+  }
+
   function clearPasswords() {
     setPassword('')
     setConfirm('')
@@ -172,7 +180,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => edit(setEmail)(event.target.value)}
             onBlur={() => touch('email')}
             {...invalidProps(ids.email, shown('email'))}
             className={fieldClass(shown('email'))}
@@ -184,7 +192,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
             inputRef={passwordRef}
             id={ids.password}
             value={password}
-            onChange={setPassword}
+            onChange={edit(setPassword)}
             onBlur={() => touch('password')}
             visible={showPassword}
             onToggle={() => setShowPassword(!showPassword)}
@@ -203,7 +211,7 @@ function AuthForms({ notice, busy, setBusy, onClose, onLogIn, onSignUp }: FormsP
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
+              onChange={(event) => edit(setConfirm)(event.target.value)}
               onBlur={() => touch('confirm')}
               {...invalidProps(ids.confirm, shown('confirm'))}
               className={fieldClass(shown('confirm'))}
