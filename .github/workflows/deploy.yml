@@ -1,0 +1,104 @@
+name: Deploy
+
+# Runs after CI has passed on main, or by hand from the Actions tab (to re-deploy).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time: a newer one waits for the running one instead of both restarting the server at once.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push image
+    # workflow_run fires for every finished CI run: only go on for a passed run of a push to main
+    # (not a pull request), or a manual run started on main.
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # to push to ghcr.io with the built-in GITHUB_TOKEN
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v5
+        with:
+          # The commit CI tested, not whatever is newest on main by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # The Dockerfile's base images come from Docker Hub; logging in avoids its shared-IP rate limit (see ci.yml).
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub's container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        run: |
+          # Image names must be lowercase; GitHub user and repository names may not be.
+          IMAGE="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          SHA="$(git rev-parse --short HEAD)"
+          # :latest is what the server pulls; :<commit> stays, so any earlier version can be run again.
+          # The label links the image package to this repository on GitHub.
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            -t "$IMAGE:latest" -t "$IMAGE:$SHA" .
+          docker push --all-tags "$IMAGE"
+
+  server:
+    name: Update the server
+    needs: image
+    # Skipped (not failed) until the server exists and the DEPLOY_HOST variable is set.
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    env:
+      TARGET: deploy@${{ vars.DEPLOY_HOST }}
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          # Only this saved fingerprint is accepted, so a machine pretending to be the server is refused.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host *\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+
+      # The server's .env is never touched: its secrets live only there.
+      - name: Copy the stack files
+        run: |
+          ssh "$TARGET" 'mkdir -p ~/lightstream'
+          scp deploy/compose.yaml deploy/Caddyfile "$TARGET:lightstream/"
+
+      - name: Restart what changed
+        run: |
+          ssh "$TARGET" 'set -e
+            cd ~/lightstream
+            docker compose pull
+            docker compose up -d
+            # up -d does not notice a changed Caddyfile (it is a mounted file), so reload Caddy explicitly.
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+            # Remove images no container uses any more, so old versions do not fill the disk.
+            docker image prune -f
+            docker compose ps'

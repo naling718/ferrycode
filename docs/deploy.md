@@ -70,15 +70,39 @@ In Cloudflare → `ferrycode.com` → **DNS**, add an **A** record: name `lights
 
 Unknown paths such as `/history` are served `index.html` automatically, so React Router works on refresh.
 
-## 7. Start the backend
+## 7. Automatic deploys from GitHub
 
-Automatic deploys (build the image, push it to GitHub's registry, restart the server) come with the deploy workflow. To start or restart by hand, on the server:
+`.github/workflows/deploy.yml` runs after CI passes on `main`. It builds the backend image, pushes it to `ghcr.io/naling718/lightstream-rebuild`, then copies `deploy/compose.yaml` and `deploy/Caddyfile` to the server and restarts what changed. It never touches the server's `.env`.
 
-```sh
-cd ~/lightstream
-docker compose pull && docker compose up -d
-docker compose ps          # all four services should be Up
-docker compose logs -f app # Ctrl+C to stop watching
-```
+1. **Make the image public, once.** After the workflow's first run, open GitHub → your profile → **Packages → lightstream-rebuild → Package settings → Change visibility → Public**. Until then the server can't pull it.
+2. **A deploy key, used only by GitHub.** On your Mac:
+
+   ```sh
+   ssh-keygen -t ed25519 -f ~/.ssh/lightstream_deploy -N "" -C github-deploy
+   ssh-copy-id -i ~/.ssh/lightstream_deploy.pub deploy@<server-ip>
+   ```
+3. **The server's fingerprint**, so the workflow only connects to your server: `ssh-keyscan <server-ip>`. Before saving it, check that it matches the fingerprint you accepted when you first logged in.
+4. In the repository → **Settings → Secrets and variables → Actions**:
+   - **Variables** tab: `DEPLOY_HOST` = the server's IP address. While it's unset, the workflow still builds the image and skips the server.
+   - **Secrets** tab: `DEPLOY_SSH_KEY` = the whole of `~/.ssh/lightstream_deploy` (the private file, without `.pub`), and `DEPLOY_KNOWN_HOSTS` = the output of step 3.
+5. Start a deploy: **Actions → Deploy → Run workflow** (on `main`), or merge any PR.
 
 Check: `https://lightstream-api.ferrycode.com/api/v1/me` answers 401 (not logged in), and the site at `https://lightstream.ferrycode.com` can send and receive a file.
+
+## Running the server by hand
+
+On the server, in `~/lightstream`:
+
+```sh
+docker compose ps           # all four services should be Up
+docker compose logs -f app  # follow the app's log; Ctrl+C to stop
+docker compose pull && docker compose up -d   # what the workflow does
+```
+
+**Roll back** to an earlier version: every image is also tagged with its commit, e.g. `522ac24` (see **Packages** on GitHub).
+
+```sh
+APP_IMAGE=ghcr.io/naling718/lightstream-rebuild:522ac24 docker compose up -d app
+```
+
+This lasts until the next deploy, which goes back to `latest`. To stay on the old version, revert the bad commit on `main`; the revert then deploys normally.
