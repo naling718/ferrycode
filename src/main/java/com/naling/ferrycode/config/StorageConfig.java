@@ -18,10 +18,10 @@ import java.util.UUID;
 @Configuration
 public class StorageConfig {
     @Bean
-    public S3Client s3Client(@Value("${lightstream.storage.endpoint}") String endpoint,
-                             @Value("${lightstream.storage.access-key}") String accessKey,
-                             @Value("${lightstream.storage.secret-key}") String secretKey,
-                             @Value("${lightstream.storage.region}") String region
+    public S3Client s3Client(@Value("${ferrycode.storage.endpoint}") String endpoint,
+                             @Value("${ferrycode.storage.access-key}") String accessKey,
+                             @Value("${ferrycode.storage.secret-key}") String secretKey,
+                             @Value("${ferrycode.storage.region}") String region
                              ){
         return S3Client.builder().endpointOverride(URI.create(endpoint))// send requests to this address http://localhost:9000
                 .region(Region.of(region)) // S3 requires a region

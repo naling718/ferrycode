@@ -58,7 +58,7 @@ class CleanupIntegrationTest {
     @Autowired
     private StringRedisTemplate redisTemplate;
 
-    @Value("${lightstream.storage.bucket}")
+    @Value("${ferrycode.storage.bucket}")
     private String bucket;
 
     @BeforeEach

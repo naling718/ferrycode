@@ -32,7 +32,7 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    SecretKey jwtSecretKey(@Value("${lightstream.jwt.secret}") String secret){
+    SecretKey jwtSecretKey(@Value("${ferrycode.jwt.secret}") String secret){
         //turns the base64 text back into the 32 raw bytes, using the algo wraps the byte
         return new SecretKeySpec(Base64.getDecoder().decode(secret), "HmacSHA256");
     }
@@ -84,7 +84,7 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${lightstream.cors.allowed-origins}") List<String> allowedOrigins) {
+            @Value("${ferrycode.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST"));

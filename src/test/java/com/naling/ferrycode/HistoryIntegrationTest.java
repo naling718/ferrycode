@@ -55,7 +55,7 @@ public class HistoryIntegrationTest {
     @Autowired
     private HistoryService historyService;
 
-    @Value("${lightstream.storage.bucket}")
+    @Value("${ferrycode.storage.bucket}")
     private String bucket;
 
     @BeforeEach

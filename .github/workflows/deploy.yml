@@ -88,13 +88,13 @@ jobs:
       # The server's .env is never touched: its secrets live only there.
       - name: Copy the stack files
         run: |
-          ssh "$TARGET" 'mkdir -p ~/lightstream'
-          scp deploy/compose.yaml deploy/Caddyfile "$TARGET:lightstream/"
+          ssh "$TARGET" 'mkdir -p ~/ferrycode'
+          scp deploy/compose.yaml deploy/Caddyfile "$TARGET:ferrycode/"
 
       - name: Restart what changed
         run: |
           ssh "$TARGET" 'set -e
-            cd ~/lightstream
+            cd ~/ferrycode
             docker compose pull
             docker compose up -d
             # up -d does not notice a changed Caddyfile (it is a mounted file), so reload Caddy explicitly.

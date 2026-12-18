@@ -35,7 +35,7 @@ public class TokenServiceTest {
 
         assertEquals("42", jwt.getSubject());
         assertEquals("alice@example.com", jwt.getClaimAsString("email"));
-        assertEquals("lightstream", jwt.getClaimAsString("iss"));
+        assertEquals("ferrycode", jwt.getClaimAsString("iss"));
         assertEquals(Duration.ofHours(1), Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()));
     }
 }

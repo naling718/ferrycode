@@ -29,7 +29,7 @@ public class ShareFlowIntegrationTest {
     @Autowired
     private S3Client s3Client;
 
-    @Value("${lightstream.storage.bucket}")
+    @Value("${ferrycode.storage.bucket}")
     private String bucket;
 
     @Test

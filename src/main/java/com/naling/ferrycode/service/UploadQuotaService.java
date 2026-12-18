@@ -29,9 +29,9 @@ public class UploadQuotaService {
     private final Duration window;
 
     public UploadQuotaService(StringRedisTemplate redisTemplate,
-                              @Value("${lightstream.upload-quota.anonymous-per-day}") DataSize anonymousLimit,
-                              @Value("${lightstream.upload-quota.user-per-day}") DataSize userLimit,
-                              @Value("${lightstream.upload-quota.window}") Duration window) {
+                              @Value("${ferrycode.upload-quota.anonymous-per-day}") DataSize anonymousLimit,
+                              @Value("${ferrycode.upload-quota.user-per-day}") DataSize userLimit,
+                              @Value("${ferrycode.upload-quota.window}") Duration window) {
         this.redisTemplate = redisTemplate;
         this.anonymousLimit = anonymousLimit;
         this.userLimit = userLimit;

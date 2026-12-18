@@ -20,7 +20,7 @@ public class HistoryService {
     private final FileStorageService fileStorageService;
 
     public HistoryService(HistoryItemRepository historyItemRepository,
-                          @Value("${lightstream.history.retention}") Duration retention,
+                          @Value("${ferrycode.history.retention}") Duration retention,
                           FileStorageService fileStorageService) {
         this.historyItemRepository =  historyItemRepository;
         this.retention = retention;

@@ -24,12 +24,12 @@ public class FileStorageService {
     private final S3Client s3Client;
     private final String bucketName;
 
-    public FileStorageService(S3Client s3Client, @Value("${lightstream.storage.bucket}") String bucketName){
+    public FileStorageService(S3Client s3Client, @Value("${ferrycode.storage.bucket}") String bucketName){
         this.s3Client = s3Client;
         this.bucketName = bucketName;
 
         try{
-            s3Client.headBucket(r -> r.bucket(bucketName)); //send a HEAD request: HEAD http://localhost:9000/lightstream-files
+            s3Client.headBucket(r -> r.bucket(bucketName)); //send a HEAD request: HEAD http://localhost:9000/ferrycode-files
         } catch (NoSuchBucketException e){
             s3Client.createBucket(r -> r.bucket(bucketName));
         }

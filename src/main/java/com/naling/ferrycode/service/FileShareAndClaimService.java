@@ -29,7 +29,7 @@ public class FileShareAndClaimService {
 
     public FileShareAndClaimService(FileStorageService fileStorageService, CodeService codeService, HistoryService historyService,
                             ObjectMapper objectMapper,
-                            @Value("${lightstream.file.ttl-minutes}") long ttlMinutes){
+                            @Value("${ferrycode.file.ttl-minutes}") long ttlMinutes){
         this.fileStorageService = fileStorageService;
         this.codeService = codeService;
         this.historyService = historyService;

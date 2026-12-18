@@ -21,12 +21,12 @@ public class TestcontainersConfiguration {
     GenericContainer<?> storageContainer(){
         return new GenericContainer<>("rustfs/rustfs:1.0.4")
                 .withExposedPorts(9000)
-                .withEnv("RUSTFS_ACCESS_KEY", "lightstream")
-                .withEnv("RUSTFS_SECRET_KEY", "lightstream-secret");
+                .withEnv("RUSTFS_ACCESS_KEY", "ferrycode")
+                .withEnv("RUSTFS_SECRET_KEY", "ferrycode-secret");
     }
     @Bean
     DynamicPropertyRegistrar storageProperties(GenericContainer<?> storageContainer){ // Custom property name
-        return registry -> registry.add("lightstream.storage.endpoint",
+        return registry -> registry.add("ferrycode.storage.endpoint",
                 () -> "http://" + storageContainer.getHost() + ":" + storageContainer.getMappedPort(9000));
     }
 

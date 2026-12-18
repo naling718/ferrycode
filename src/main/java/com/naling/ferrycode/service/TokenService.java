@@ -17,7 +17,7 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final Duration ttl;
 
-    public TokenService(JwtEncoder jwtEncoder, @Value("${lightstream.jwt.ttl}") Duration ttl){
+    public TokenService(JwtEncoder jwtEncoder, @Value("${ferrycode.jwt.ttl}") Duration ttl){
         this.jwtEncoder = jwtEncoder;
         this.ttl = ttl;
     }
@@ -25,7 +25,7 @@ public class TokenService {
     public String issue(User user){
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("lightstream")
+                .issuer("ferrycode")
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .issuedAt(now)

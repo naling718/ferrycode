@@ -17,7 +17,7 @@ public class HistoryCleanupJob {
         this.historyService = historyService;
     }
 
-    @Scheduled(fixedDelayString = "${lightstream.cleanup.interval}")
+    @Scheduled(fixedDelayString = "${ferrycode.cleanup.interval}")
     public void deleteExpiredHistory() {
         int deleted = historyService.deleteExpired(Instant.now());
         if (deleted > 0) {

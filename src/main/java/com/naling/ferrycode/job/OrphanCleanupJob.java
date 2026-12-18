@@ -19,13 +19,13 @@ public class OrphanCleanupJob {
     private final Duration maxAge;
 
     public OrphanCleanupJob(FileStorageService fileStorageService, HistoryItemRepository historyItemRepository,
-                            @Value("${lightstream.cleanup.max-age}") Duration maxAge){
+                            @Value("${ferrycode.cleanup.max-age}") Duration maxAge){
         this.fileStorageService = fileStorageService;
         this.historyItemRepository = historyItemRepository;
         this.maxAge = maxAge;
     }
 
-    @Scheduled(fixedDelayString = "${lightstream.cleanup.interval}")
+    @Scheduled(fixedDelayString = "${ferrycode.cleanup.interval}")
     public void deleteOrphanedFiles() {
         Instant cutoff = Instant.now().minus(maxAge);
         int deleted = 0;
