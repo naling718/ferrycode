@@ -40,8 +40,8 @@ export default function App({ api }: { api?: ApiClient }) {
 
   function handleShareResult(result: SentFile | null) {
     setShareResult(result)
-    saveSent(result) // null ("Share another file") clears it
-    if (result) historyChanged() // null is "Share another file", which adds nothing to the history
+    saveSent(result) // null ("Send another file") clears it
+    if (result) historyChanged() // null is "Send another file", which adds nothing to the history
   }
 
   return (
@@ -59,14 +59,14 @@ export default function App({ api }: { api?: ApiClient }) {
         <UserMenu />
       </header>
       <main className="mx-auto max-w-4xl px-4 pt-6 pb-16 sm:pt-10">
-        {/* The page's one h1. Each tab's own title (Share a file, Receive a file) is an h2 under it. */}
+        {/* The page's one h1. Each tab's own title (Send a file, Receive a file) is an h2 under it. */}
         <h1 className="mx-auto mb-6 max-w-xl text-2xl leading-tight font-semibold tracking-tight text-balance sm:mb-8 sm:text-center sm:text-3xl">
           Get a file off any computer, without logging into anything
         </h1>
         {/* The tool keeps its narrower column; the selling points below may spread wider. */}
         <div className="mx-auto max-w-xl">
-          <nav aria-label="Share or receive" className="mb-5 flex gap-1 rounded-xl border border-line bg-tab p-1">
-            <NavLink to="/" end className={tabClass}><TabArrow direction="up" />Share file</NavLink>
+          <nav aria-label="Send or receive" className="mb-5 flex gap-1 rounded-xl border border-line bg-tab p-1">
+            <NavLink to="/" end className={tabClass}><TabArrow direction="up" />Send file</NavLink>
             <NavLink to="/receive" className={tabClass}><TabArrow direction="down" />Receive file</NavLink>
           </nav>
           <Routes>

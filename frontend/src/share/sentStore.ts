@@ -32,7 +32,7 @@ function isSentFile(value: unknown): value is SentFile {
 
 /**
  * The last share, or null. An expired one is still returned: the page shows it as expired, with the
- * file stub, until "Share another file" clears it.
+ * file stub, until "Send another file" clears it.
  */
 export function loadSent(): SentFile | null {
   try {
@@ -46,7 +46,7 @@ export function loadSent(): SentFile | null {
   }
 }
 
-/** Saves the last share, or clears it when given null ("Share another file"). */
+/** Saves the last share, or clears it when given null ("Send another file"). */
 export function saveSent(sent: SentFile | null) {
   try {
     if (sent) globalThis.sessionStorage?.setItem(STORAGE_KEY, JSON.stringify(sent))

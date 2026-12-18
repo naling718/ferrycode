@@ -80,7 +80,7 @@ describe('HistoryPanel', () => {
 
     expect(await screen.findByText('Loading your history…')).toHaveAttribute('role', 'status')
     expect(
-      await screen.findByText('Nothing here yet. Files you share or receive while logged in will appear here.'),
+      await screen.findByText('Nothing here yet. Files you send or receive while logged in will appear here.'),
     ).toBeInTheDocument()
   })
 
@@ -91,7 +91,7 @@ describe('HistoryPanel', () => {
     expect(rows).toHaveLength(2)
     expect(within(rows[0]).getByText('Report.pdf')).toBeInTheDocument()
     expect(within(rows[0]).getByRole('img', { name: 'PDF file' })).toBeInTheDocument()
-    expect(rows[0]).toHaveTextContent(`Shared · 1.2 MB · ${formatDateTime(report.createdAt)}`)
+    expect(rows[0]).toHaveTextContent(`Sent · 1.2 MB · ${formatDateTime(report.createdAt)}`)
     expect(rows[1]).toHaveTextContent(`Received · 2 KB · ${formatDateTime(photo.createdAt)}`)
     expect(rows[0]).not.toHaveTextContent(/more days/)
   })
@@ -185,7 +185,7 @@ describe('HistoryPanel', () => {
     await screen.findByText(/Nothing here yet/)
 
     await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['%PDF'], 'Report.pdf'))
-    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     expect(await within(historyArea()).findByText('Report.pdf')).toBeInTheDocument()
   })

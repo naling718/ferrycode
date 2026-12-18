@@ -44,7 +44,7 @@ export default function UserMenu() {
   }
 
   // Logged out, the top stays empty on purpose: a "Log in" button up here would suggest an account is
-  // needed to share or receive. The way in is "Log in to save your history." at the bottom.
+  // needed to send or receive. The way in is "Log in to save your history." at the bottom.
   // (Also empty while a stored token is being checked.) The empty box keeps the header's height steady.
   if (checking || !user) return <div className="h-11" />
 

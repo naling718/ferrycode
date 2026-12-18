@@ -205,7 +205,7 @@ describe('Logging in', () => {
   it('keeps a send result on the page while logging in', async () => {
     renderApp({ 'POST /api/v1/file/share': shared, 'POST /api/v1/auth/login': loggedIn, 'GET /api/v1/me': me })
     await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
     expect(await screen.findByText('K7PQ')).toBeInTheDocument()
 
     await openDialog()
@@ -363,16 +363,16 @@ describe('Being logged in', () => {
     await screen.findByRole('button', { name: 'ana@example.com' })
 
     await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
     // (The sent file then shows in the History list: see HistoryPanel.test.tsx.)
     await screen.findByRole('heading', { name: 'Your code' })
     const send = requests.find((r) => r.method === 'POST' && r.url.endsWith('/file/share'))
     expect(send?.headers.get('Authorization')).toBe('Bearer jwt-ana')
 
     // The token is no longer accepted on the next send.
-    await userEvent.click(screen.getByRole('button', { name: 'Share another file' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send another file' }))
     await userEvent.upload(screen.getByLabelText(/Click to upload/), new File(['hi'], 'notes.txt'))
-    await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     expect(await screen.findByRole('dialog', { name: 'Log in' })).toBeInTheDocument()
     expect(within(dialog()).getByRole('status')).toHaveTextContent('Your session expired. Please log in again.')

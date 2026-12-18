@@ -11,11 +11,11 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 - The top: 
   - top left: the brand mark (the cobalt ticket with a bolt, the same as the favicon) and Ferrycode
   - top right: 
-    - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to share or receive; the only way in is "Log in to save your history." at the bottom
+    - haven't logged in: nothing. A "Log in" button here would suggest an account is needed to send or receive; the only way in is "Log in to save your history." at the bottom
     - logged in: the user's email. Hovering on PC, or clicking or tapping anywhere, opens a small menu with Log out. Keyboard: Tab to the email, Enter opens the menu, Escape closes it
-- The headline, centred above the tabs on both tabs (left-aligned on phones), the page's only `<h1>`, semibold (not bold), 24 px on phones and 30 px on wider screens: "Get a file off any computer, without logging into anything". Each tab's own title ("Share a file", "Receive a file") is a hidden `<h2>` under it
+- The headline, centred above the tabs on both tabs (left-aligned on phones), the page's only `<h1>`, semibold (not bold), 24 px on phones and 30 px on wider screens: "Get a file off any computer, without logging into anything". Each tab's own title ("Send a file", "Receive a file") is a hidden `<h2>` under it
 - The middle:
-  - first line (tab): Share file (↑), Receive file (↓). The selected tab is a raised white button with a border and shadow; the other lights up on hover, so both clearly read as buttons. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
+  - first line (tab): Send file (↑), Receive file (↓). The selected tab is a raised white button with a border and shadow; the other lights up on hover, so both clearly read as buttons. Each tab is a link (`/` and `/receive`) styled as a tab, so `/receive/<code>` links and QR codes open the Receive tab, and refresh and Back keep the tab
   - below: the Share and Receive features area. A share result stays when the user switches tabs and back, and after a refresh (D7)
 - Under the tool, three selling points (a section titled "Why Ferrycode" for screen readers), side by side on wide screens and stacked on phones, each with a small cobalt line icon on a white tile, to the left of its words and vertically centred on them:
   - **Skip the email-to-yourself**: No signing in to email or chat apps, no adding contacts. (laptop icon)
@@ -24,7 +24,7 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
   Every claim must be true of the backend. It says "the code stops working", never "the file is deleted": a logged-in sender's file stays in History for 7 days.
 - The bottom: 
   - logged in: History (section 4), shown under both tabs
-  - haven't logged in: only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title, no box), which opens the same dialog
+  - haven't logged in: only the line "No account needed to send or receive files. Log in to save your history." (the second sentence is the link; no title, no box), which opens the same dialog
 - There is only one page. Log in and Sign up are forms in a dialog over it, not pages.
 
 
@@ -32,11 +32,11 @@ The API itself is described by `frontend/openapi.json`. This spec only adds what
 
 | The user sees | The API and the code say |
 |---|---|
-| Share a file | share (`POST /file/share`, `shareFile`) |
+| Send a file | share (`POST /file/share`, `shareFile`) |
 | Receive a file | claim (`/file/claim/{code}`, `getClaimInfo`) |
 | "Expires after one use" (One-time) / Unlimited | `ONCE` / `UNLIMITED` |
 
-Visible text uses share and receive (only receive differs from the backend's claim). Code keeps the backend's words, so it matches `openapi.json`.
+Visible text uses send and receive, because a person sends a file to themselves or someone else; the backend says share and claim. Code keeps the backend's words, so it matches `openapi.json`.
 
 ## Visual design
 
@@ -77,24 +77,24 @@ The full direction is in `design/DIRECTION.md`. In short:
 | D3 | QR code | Add the `qrcode.react` library | Generating QR codes by hand is not worth it. It renders an SVG, no network calls. |
 | D4 | After registering | Log in automatically with the same email and password, then close the dialog | One less form for the user. Costs a second request (`/auth/login`). |
 | D5 | Default claim mode | **Unlimited**: the "Expires after one use" checkbox is unticked by default | More convenient, for example sending a file to several of your own devices. The cost: anyone who sees the code in those 10 minutes can also download the file. Users who want that protection turn the switch on. |
-| D6 | Telling shared and received files apart in History | **An arrow and a word on each row** (↗ Shared, ↙ Received), not tabs (All / Shared / Received) | History only holds 7 days, so the list is usually short and one glance down the arrows is enough. Tabs add a control that is rarely needed, make the area heavier, and hide half the files, which can look like something is missing. If lists often grow past about 15 rows, tabs can be added later without changing the rows. |
-| D7 | Keeping the last share across a refresh | **sessionStorage** (`ferrycode.lastShare`), the same as the token (D1). An expired ticket is kept too, and shown as expired, until "Share another file" | A refresh would otherwise lose the code while it still works. sessionStorage is cleared when the tab or browser closes, so the next person on a shared computer never sees it. localStorage would keep it after closing; the code in the address (`/shared/K7PQ`) would put it in the browser history. The stored value is checked field by field, and a broken one counts as nothing. |
+| D6 | Telling shared and received files apart in History | **An arrow and a word on each row** (↗ Sent, ↙ Received), not tabs (All / Sent / Received) | History only holds 7 days, so the list is usually short and one glance down the arrows is enough. Tabs add a control that is rarely needed, make the area heavier, and hide half the files, which can look like something is missing. If lists often grow past about 15 rows, tabs can be added later without changing the rows. |
+| D7 | Keeping the last share across a refresh | **sessionStorage** (`ferrycode.lastShare`), the same as the token (D1). An expired ticket is kept too, and shown as expired, until "Send another file" | A refresh would otherwise lose the code while it still works. sessionStorage is cleared when the tab or browser closes, so the next person on a shared computer never sees it. localStorage would keep it after closing; the code in the address (`/shared/K7PQ`) would put it in the browser history. The stored value is checked field by field, and a broken one counts as nothing. |
 
 ## Rules for every screen
 
 - **Errors:** show `ApiRequestError.message` as plain red text (no box) in an element with `role="alert"`. Status 0 means the server could not be reached (the message already says so).
 - **Form fields:** each field's problem is shown under it in red text, with a red border and `aria-invalid`. A field is checked when the user leaves it, then live on every keystroke, so the message disappears as soon as it is fixed. Submitting shows every problem and moves the focus to the first one, without sending. Messages: "Email is required.", "Enter a valid email address.", "Password is required.", "Password must be 8 to 72 characters." (Sign up only), "Passwords don't match."
-- **Loading:** while a request runs, its button is disabled and its label changes (for example "Sharing…"). No double submits.
+- **Loading:** while a request runs, its button is disabled and its label changes (for example "Sending…"). No double submits.
 - **Session expired:** any 401 on a call that sent a token clears the token and opens the Log in dialog with the message "Your session expired. Please log in again."
 - **Startup:** if a token is stored, call `GET /api/v1/me` to get the email. A 401 clears the token.
 - **Mobile:** Every screen must work at 360 px wide.
 - **Accessibility:** every input has a visible `<label>`, everything works with the keyboard, and after a success the focus moves to the result's heading.
 - **Sizes and dates:** sizes as `1.2 MB`, dates in the user's locale.
-- **Unknown URL:** a "Page not found" screen with a link to Share.
+- **Unknown URL:** a "Page not found" screen with a link to Send.
 
 ---
 
-## 1. Share (`/`)
+## 1. Send (`/`)
 
 **Purpose:** upload a file without logging in and get a code to receive it on another device.
 
@@ -102,12 +102,12 @@ The full direction is in `design/DIRECTION.md`. In short:
 
 | State | What the user sees |
 |---|---|
-| Empty | A drop area with a round + icon: "Click to upload or drag a file here"; hovering anywhere on the dashed box tints all of it pale cobalt, like dragging a file over it (a real file input with a visible label; tapping it on a phone opens the file picker). Below it an "Expires after one use" checkbox, unticked by default (D5): unticked is Unlimited, ticked is One-time. Share button disabled. The checkbox is centred above the Share button, which has a narrower, centred width (at most 384 px; full width on phones); the checkbox label is small (14 px), smaller than the 16 px tabs. It is a checkbox, not a switch: switches are for settings that act at once, and this option only applies when Share is pressed. |
+| Empty | A drop area with a round + icon: "Click to upload or drag a file here"; hovering anywhere on the dashed box tints all of it pale cobalt, like dragging a file over it (a real file input with a visible label; tapping it on a phone opens the file picker). Below it an "Expires after one use" checkbox, unticked by default (D5): unticked is Unlimited, ticked is One-time. Send button disabled. The checkbox is centred above the Send button, which has a narrower, centred width (at most 384 px; full width on phones); the checkbox label is small (14 px), smaller than the 16 px tabs. It is a checkbox, not a switch: switches are for settings that act at once, and this option only applies when Send is pressed. |
 | Dragging over | The drop area is highlighted |
-| File chosen | The drop area is replaced by the file: a preview for images, otherwise its file icon, then name, size and Remove. Share button enabled |
-| Uploading | Button shows "Sharing…" and is disabled |
-| Shared | A printed ticket in 2 parts, split by one dashed tear line. **Main ticket** (everything for picking the file up): "Your code" with the countdown as an amber pill beside it; the code in large monospace letters, centred, with a small copy icon just to its right (a ✓ once copied; tooltip and screen-reader name "Copy code"); the link `<site>/receive/<code>` as a bar with its own "Copy", centred at the Share button's narrower width (at most 384 px) (shown without "https://", and the site name is cut with "…" before `/receive/<code>` ever is); the QR code. **Stub** (grey tint): file icon, name and size on one row, plus a "One-time" tag for One-time codes only. Below the ticket only "Share another file". No "saved to history" note: the file appears in History straight away, and its title says how long files are kept |
-| Expired | When the countdown reaches 0, the ticket keeps its shape: the top shows only "This code has expired." (no code, link or QR code: they would lead nowhere, and the focus moves to the message), the stub below stays as it was so it's clear which file it was for, then "Share another file" |
+| File chosen | The drop area is replaced by the file: a preview for images, otherwise its file icon, then name, size and Remove. Send button enabled |
+| Uploading | Button shows "Sending…" and is disabled |
+| Shared | A printed ticket in 2 parts, split by one dashed tear line. **Main ticket** (everything for picking the file up): "Your code" with the countdown as an amber pill beside it; the code in large monospace letters, centred, with a small copy icon just to its right (a ✓ once copied; tooltip and screen-reader name "Copy code"); the link `<site>/receive/<code>` as a bar with its own "Copy", centred at the Send button's narrower width (at most 384 px) (shown without "https://", and the site name is cut with "…" before `/receive/<code>` ever is); the QR code. **Stub** (grey tint): file icon, name and size on one row, plus a "One-time" tag for One-time codes only. Below the ticket only "Send another file". No "saved to history" note: the file appears in History straight away, and its title says how long files are kept |
+| Expired | When the countdown reaches 0, the ticket keeps its shape: the top shows only "This code has expired." (no code, link or QR code: they would lead nowhere, and the focus moves to the message), the stub below stays as it was so it's clear which file it was for, then "Send another file" |
 | Error | The message, and the chosen file is kept so the user can retry |
 
 | Edge case | Behaviour |
@@ -120,7 +120,7 @@ The full direction is in `design/DIRECTION.md`. In short:
 | 503 storage down | Message shown ("Storage is temporarily unavailable") |
 
 Acceptance criteria:
-- [ ] Share is disabled until a file is chosen
+- [ ] Send is disabled until a file is chosen
 - [ ] Files over 50 MB and empty files are rejected without a request
 - [ ] Dropping a file selects it, like choosing one
 - [ ] Dropping several files shows "Drop one file at a time"
@@ -130,7 +130,7 @@ Acceptance criteria:
 - [ ] Copy next to the code copies the code, Copy in the link bar copies the full link, and each says "Copied" (screen readers hear "Copy code" and "Copy link")
 - [ ] A One-time code is marked "One-time" on the stub; an Unlimited code has no mark
 - [ ] The countdown reaches 0 and shows the expired state
-- [ ] After a refresh, the last ticket is shown again (expired ones as expired) until "Share another file" or the tab closes (D7)
+- [ ] After a refresh, the last ticket is shown again (expired ones as expired) until "Send another file" or the tab closes (D7)
 - [ ] Server errors show the backend message and keep the chosen file
 
 ## 2. Receive (`/receive` and `/receive/:code`)
@@ -175,7 +175,7 @@ The dialog opens from "Log in to save your history." at the bottom (there is no 
 - Under the Log in form: "Don't have an account? Sign up"
 - Under the Sign up form: "Already have an account? Log in"
 
-Switching forms keeps the email the user has typed and clears any error. The note under both forms: "You don't need an account to share or receive files."
+Switching forms keeps the email the user has typed and clears any error. The note under both forms: "You don't need an account to send or receive files."
 
 Dialog behaviour:
 - Opening it moves the focus to the email input. Tab stays inside the dialog while it is open.
@@ -235,13 +235,13 @@ Acceptance criteria:
 
 **Calls:** `GET /api/v1/me/history`, and `GET /api/v1/me/history/{id}/file` to download (D2, with the token).
 
-Only for logged-in users. When logged out, this area is only the line "No account needed to share or receive files. Log in to save your history." (the second sentence is the link; no title or box: it should stay light), which opens the Log in dialog. Logged in, beside the title: "· Files are kept for 7 days".
+Only for logged-in users. When logged out, this area is only the line "No account needed to send or receive files. Log in to save your history." (the second sentence is the link; no title or box: it should stay light), which opens the Log in dialog. Logged in, beside the title: "· Files are kept for 7 days".
 
 | State | What the user sees |
 |---|---|
 | Loading | "Loading your history…" |
-| Empty | "Nothing here yet. Files you share or receive while logged in will appear here." |
-| List | Newest first. Each row: file icon (40 px), file name (cut with "…" when long, full name on hover), then an arrow and "Shared" (↗, went out) or "Received" (↙, came in) · size · date and time in the reader's locale, and a download icon button (tooltip "Download"; screen readers hear "Download <file name>") button named after the file for screen readers |
+| Empty | "Nothing here yet. Files you send or receive while logged in will appear here." |
+| List | Newest first. Each row: file icon (40 px), file name (cut with "…" when long, full name on hover), then an arrow and "Sent" (↗, went out) or "Received" (↙, came in) · size · date and time in the reader's locale, and a download icon button (tooltip "Download"; screen readers hear "Download <file name>") button named after the file for screen readers |
 | Downloading | That row's icon becomes a turning circle (tooltip "Downloading…"); the other Download buttons wait until it finishes |
 | Error | The message and a Retry button |
 
