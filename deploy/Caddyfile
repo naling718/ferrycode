@@ -1,0 +1,9 @@
+# Caddy gets and renews the HTTPS certificate for API_DOMAIN by itself, and sends every request on
+# to the app. It also adds X-Forwarded-For, which the app reads (server.forward-headers-strategy)
+# so rate limits see each visitor's own address rather than Caddy's.
+{$API_DOMAIN} {
+	request_body {
+		max_size 55MB # just above the app's 50 MB file limit, so the app can answer with its own error
+	}
+	reverse_proxy app:8080
+}

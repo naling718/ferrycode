@@ -1,0 +1,79 @@
+# Production stack. On the server this folder holds compose.yaml, Caddyfile and .env (copied from .env.example).
+# Only Caddy is reachable from the internet (ports 80 and 443); the app, Postgres and Redis are
+# reachable only from inside this stack, by service name (app, postgres, redis).
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the HTTPS certificates; kept so Caddy doesn't ask for new ones on every restart
+      - caddy-config:/config
+    depends_on:
+      - app
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/naling718/lightstream-rebuild:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    depends_on:
+      postgres:
+        condition: service_healthy # Flyway migrates on start-up, so the database must be ready first
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1200m
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lightstream
+      POSTGRES_USER: lightstream
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lightstream -d lightstream"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  redis-data:

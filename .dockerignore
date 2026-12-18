@@ -1,0 +1,12 @@
+# Only the backend source goes into the image; keep everything else out of the build.
+target
+frontend
+deploy
+docs
+design
+.git
+.github
+.idea
+.vscode
+*.md
+a.txt
