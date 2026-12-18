@@ -1,4 +1,4 @@
-# Lightstream frontend
+# Ferrycode frontend
 
 React + TypeScript (Vite), Tailwind CSS, React Router, Vitest with React Testing Library.
 

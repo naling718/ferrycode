@@ -1,10 +1,10 @@
-# Lightstream
+# Ferrycode
 
 [![CI](https://github.com/naling718/lightstream-rebuild/actions/workflows/ci.yml/badge.svg)](https://github.com/naling718/lightstream-rebuild/actions/workflows/ci.yml)
 
 Move a file from any computer to any device with a 4-character code, without logging in on that computer.
 
-You are at a library or print-shop computer and need a file on your phone, or the other way round. Logging in to email or a chat app on a public computer is risky. With Lightstream you upload the file, get a short code (the frontend also shows it as a link and a QR code), and enter it on the other device within 10 minutes. Codes can be **one-time** or **unlimited**.
+You are at a library or print-shop computer and need a file on your phone, or the other way round. Logging in to email or a chat app on a public computer is risky. With Ferrycode you upload the file, get a short code (the frontend also shows it as a link and a QR code), and enter it on the other device within 10 minutes. Codes can be **one-time** or **unlimited**.
 
 Accounts are optional. If you are logged in, everything you share or claim is kept in a **7-day history** that you can download from on your own devices.
 
@@ -123,14 +123,14 @@ All limits live in `src/main/resources/application.properties`:
 
 | Property | Default | Meaning |
 |---|---|---|
-| `lightstream.file.ttl-minutes` | `10` | How long a code is valid |
+| `ferrycode.file.ttl-minutes` | `10` | How long a code is valid |
 | `spring.servlet.multipart.max-file-size` | `50MB` | Upload limit |
-| `lightstream.jwt.ttl` | `PT1H` | Token lifetime |
-| `lightstream.history.retention` | `P7D` | How long history is kept |
-| `lightstream.cleanup.interval` | `PT5M` | How often the cleanup jobs run |
-| `lightstream.cleanup.max-age` | `PT30M` | Age before an unused file counts as an orphan |
+| `ferrycode.jwt.ttl` | `PT1H` | Token lifetime |
+| `ferrycode.history.retention` | `P7D` | How long history is kept |
+| `ferrycode.cleanup.interval` | `PT5M` | How often the cleanup jobs run |
+| `ferrycode.cleanup.max-age` | `PT30M` | Age before an unused file counts as an orphan |
 
-The secrets in that file are for local development only. In production, set them as environment variables (for example `LIGHTSTREAM_JWT_SECRET`, `SPRING_DATASOURCE_PASSWORD`).
+The secrets in that file are for local development only. In production the `prod` profile (`application-prod.properties`) reads every secret from the server's `deploy/.env` and refuses to start if one is missing; see [docs/deploy.md](docs/deploy.md).
 
 ## Tests
 
