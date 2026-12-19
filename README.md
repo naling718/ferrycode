@@ -4,17 +4,19 @@
 
 Move a file from any computer to any device with a 4-character code, without logging in on that computer.
 
-You are at a library or print-shop computer and need a file on your phone, or the other way round. Logging in to email or a chat app on a public computer is risky. With Ferrycode you upload the file, get a short code (the frontend also shows it as a link and a QR code), and enter it on the other device within 10 minutes. Codes can be **one-time** or **unlimited**.
+**Try it: [ferrycode.app](https://ferrycode.app)**
+
+You are at a library or print-shop computer and need a file on your phone, or the other way round. Logging in to email or a chat app on a public computer is risky. With Ferrycode you upload the file, get a short code (also shown as a link and a QR code), and enter it on the other device within 10 minutes. Codes can be **one-time** or **unlimited**.
 
 Accounts are optional. If you are logged in, everything you share or claim is kept in a **7-day history** that you can download from on your own devices.
 
-This repository is the backend: a REST API built with Spring Boot.
+This repository holds the whole project: a Spring Boot REST API, a React frontend ([`frontend/`](frontend/README.md)) and the production setup ([`deploy/`](docs/deploy.md)).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    C[Browser / curl] --> S
+    C[React app / curl] --> S
     subgraph S[Spring Boot app]
         direction TB
         F[Security filter: CORS, JWT] --> R[Rate-limit interceptor]
@@ -22,34 +24,48 @@ flowchart LR
         J[Scheduled cleanup jobs]
     end
     SV --> RD[(Redis<br/>claim codes, rate limits)]
-    SV --> OS[(RustFS, S3 API<br/>file bytes)]
+    SV --> OS[(S3 storage<br/>file bytes)]
     SV --> PG[(PostgreSQL<br/>users, history)]
     J --> OS
     J --> PG
 ```
+
+The live site runs the frontend on Cloudflare Pages. The API, PostgreSQL and Redis run with Docker Compose on one Hetzner server, behind Caddy, which handles HTTPS. Files go to AWS S3. [docs/deploy.md](docs/deploy.md) has the full setup.
 
 Each store holds one kind of data:
 
 | Store | Holds | Why |
 |---|---|---|
 | Redis | Claim codes (10-minute TTL), rate-limit counters | Built-in expiry and atomic commands (`SET NX`, `INCR`, Lua). The data is temporary. |
-| Object storage (S3 API, RustFS locally) | File bytes, up to 50 MB | Made for large blobs, shared by all instances. Switching to AWS S3 or R2 is a config change. |
+| Object storage (AWS S3 live, RustFS locally) | File bytes, up to 50 MB | Made for large blobs, shared by all instances. Both speak the S3 API, so switching is a config change. |
 | PostgreSQL | Users, history | Data that must last and be queried, with constraints and indexes. Schema managed by Flyway. |
 
 ## Tech stack
 
-Java 21 · Spring Boot 4 (Web MVC, Security, Data JPA, Data Redis, Validation, OAuth2 Resource Server) · Redis 7 · PostgreSQL 17 · Flyway · AWS SDK v2 (S3) with RustFS · JWT (HS256) · BCrypt · JUnit 5, Mockito, MockMvc, Testcontainers · Docker Compose · GitHub Actions
+**Backend:** Java 21 · Spring Boot 4 (Web MVC, Security, Data JPA, Data Redis, Validation, OAuth2 Resource Server) · Redis 7 · PostgreSQL 17 · Flyway · AWS SDK v2 (S3) with RustFS · JWT (HS256) · BCrypt · JUnit 5, Mockito, MockMvc, Testcontainers
+
+**Frontend:** React 19 · TypeScript · Tailwind CSS 4 · React Router · openapi-fetch, with types generated from the backend's OpenAPI description · Vitest, React Testing Library
+
+**Delivery:** Docker Compose · Caddy · GitHub Actions · Cloudflare Pages · Hetzner · AWS S3
 
 ## Run it locally
 
-Requirements: Java 21 and Docker.
+Requirements: Java 21, Docker and Node.js.
 
 ```bash
 docker compose up -d          # Redis, RustFS and PostgreSQL
 ./mvnw spring-boot:run        # API on http://localhost:8080
 ```
 
-Try it with curl:
+In a second terminal, start the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173
+```
+
+Or use the API with curl:
 
 ```bash
 echo hello > a.txt
@@ -109,9 +125,9 @@ Every error uses the same JSON shape:
 
 ## Design decisions
 
-- **Login is optional.** The main use case is a public computer where you don't want to log in, so share and claim are public. Abuse is limited by per-IP rate limits, the 50 MB cap and short code lifetimes.
+- **Login is optional.** The main use case is a public computer where you don't want to log in, so share and claim are public. Abuse is limited by rate limits, daily upload quotas, the 50 MB cap and short code lifetimes.
 - **Claim is a POST.** It changes state (it can delete a one-time code), and link-preview bots fetch GET links automatically. The info endpoint is a GET because it only reads.
-- **Codes:** 4 characters from a 32-letter alphabet without look-alikes (no 0/O or 1/I), from `SecureRandom`, about 1 million combinations. Claims are limited to 10 requests per 5 minutes per IP.
+- **Codes:** 4 characters from a 32-letter alphabet without look-alikes (no 0/O or 1/I), from `SecureRandom`, about 1 million combinations. Claims are limited to 60 requests per 5 minutes per client: high enough for a classroom sharing one IP address, and far too few to guess a code.
 - **Streaming:** uploads and downloads are streamed, so memory use doesn't grow with file size.
 - **Stateless auth:** JWTs (HS256, 1 hour) are checked on every request; no sessions, so no CSRF risk and any instance can serve any request. Passwords are hashed with BCrypt. Login gives the same error for an unknown email and a wrong password.
 - **History** stores its own copy of the file metadata (the Redis entry disappears after 10 minutes). Downloads look items up by id **and** owner, so another user's item returns 404 (no IDOR, and no hint that it exists).
@@ -119,12 +135,14 @@ Every error uses the same JSON shape:
 
 ## Configuration
 
-All limits live in `src/main/resources/application.properties`:
+The main limits live in `src/main/resources/application.properties`:
 
 | Property | Default | Meaning |
 |---|---|---|
 | `ferrycode.file.ttl-minutes` | `10` | How long a code is valid |
 | `spring.servlet.multipart.max-file-size` | `50MB` | Upload limit |
+| `ferrycode.upload-quota.anonymous-per-day` | `500MB` | Daily upload total per IP address, not logged in |
+| `ferrycode.upload-quota.user-per-day` | `2GB` | Daily upload total per account |
 | `ferrycode.jwt.ttl` | `PT1H` | Token lifetime |
 | `ferrycode.history.retention` | `P7D` | How long history is kept |
 | `ferrycode.cleanup.interval` | `PT5M` | How often the cleanup jobs run |
@@ -135,10 +153,11 @@ The secrets in that file are for local development only. In production the `prod
 ## Tests
 
 ```bash
-./mvnw test        # needs Docker for Testcontainers
+./mvnw test                   # backend; needs Docker for Testcontainers
+cd frontend && npm test       # frontend
 ```
 
-110 tests in three layers, run by GitHub Actions on every push and pull request:
+GitHub Actions runs the backend tests on every pull request and every push to `main`. They come in three layers:
 
 - **Unit tests** (Mockito): service and job logic, including failure and compensation paths.
 - **Web-layer tests** (`@WebMvcTest` with the real security config): routes, status codes, JSON, validation, login rules and rate-limit responses.
@@ -152,4 +171,3 @@ The secrets in that file are for local development only. In production the `prod
 - Tokens can't be revoked before they expire. Refresh tokens or a Redis denylist would add real logout.
 - 4-character codes suit a small service. More traffic would need longer codes or per-code attempt limits, and anonymous uploads would need malware scanning.
 - Downloads go through the app. Pre-signed URLs would let clients download straight from storage.
-- Next: a React frontend (share page with link and QR code, claim page, history), a Dockerfile and deployment behind Caddy.

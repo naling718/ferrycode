@@ -6,9 +6,9 @@ One-time setup for the live site. Do the steps in order; each one says what it's
 |---|---|---|
 | Frontend (React) | Cloudflare Pages, free | `https://ferrycode.app` |
 | Backend, Postgres, Redis, Caddy | One Hetzner CX23 server, Docker Compose (`deploy/`) | `https://api.ferrycode.app` |
-| Uploaded files | AWS S3, Frankfurt | private bucket |
+| Uploaded files | AWS S3, Ireland | private bucket |
 
-Expected cost: about €6 a month for the server, about €13 a year for the domain (`.app` renews at $14.20), cents for S3.
+Expected cost: about €7.40 a month for the server (with 23% VAT), about €13 a year for the domain (`.app` renews at $14.20), cents for S3.
 
 ## 1. Domain (Cloudflare Registrar)
 
@@ -17,7 +17,7 @@ Expected cost: about €6 a month for the server, about €13 a year for the dom
 
 ## 2. AWS S3 (file storage)
 
-1. In the **eu-central-1 (Frankfurt)** region, create a bucket, e.g. `ferrycode-files`. Leave **Block all public access** on: files only ever leave through the app.
+1. In the **eu-west-1 (Ireland)** region, create a bucket, e.g. `ferrycode-files`. Leave **Block all public access** on: files only ever leave through the app.
 2. Bucket → **Management → Lifecycle rule**: expire current objects after **1 day**. The app deletes files itself after 30 minutes; this rule catches any it missed.
 3. IAM → **Users → Create user** `ferrycode-app` (no console access). Attach this inline policy, with your bucket name. It allows only the calls the app makes, and only on this bucket:
 
@@ -36,7 +36,7 @@ Expected cost: about €6 a month for the server, about €13 a year for the dom
 ## 3. Hetzner server
 
 1. Create an SSH key on your Mac if you have none: `ssh-keygen -t ed25519`.
-2. In the Hetzner Cloud console, create a server: location **Nuremberg** or **Falkenstein**, image **Ubuntu 24.04**, type **CX23**, add your SSH public key (`~/.ssh/id_ed25519.pub`).
+2. In the Hetzner Cloud console, create a server: location **Nuremberg** or **Falkenstein**, image **Ubuntu 26.04**, type **CX23**, add your SSH public key (`~/.ssh/id_ed25519.pub`).
 3. **Firewalls → Create firewall**, allow inbound TCP **22, 80, 443** only, and apply it to the server.
 4. Log in and install Docker, then create a `deploy` user that may run Docker:
 
@@ -57,16 +57,16 @@ In Cloudflare → `ferrycode.app` → **DNS**, add an **A** record: name `api`, 
 
 1. Copy the `deploy/` folder to the server: `scp -r deploy deploy@<server-ip>:~/ferrycode`
 2. On the server: `cd ~/ferrycode && cp .env.example .env && chmod 600 .env`, then fill in `.env`:
-   - `POSTGRES_PASSWORD` and `JWT_SECRET`: make each **new** with `openssl rand -base64 32`. Never reuse the development values from `application.properties`; anyone who knows the JWT secret can forge a log-in.
+   - `POSTGRES_PASSWORD` and `JWT_SECRET`: make each **new** with `openssl rand -base64 32`. Don't show them in screenshots or chats, and never reuse the development values from `application.properties`; anyone who knows the JWT secret can forge a log-in.
    - `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`: from step 2.
 3. If a value is missing, the app refuses to start and its log names it: `docker compose logs app`.
 
 ## 6. Frontend on Cloudflare Pages
 
-1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git**, pick this repository.
+1. Cloudflare → **Workers & Pages → Create → Continue to Pages** (the small link at the bottom; the buttons above it create a Worker) **→ Connect to Git**, pick this repository.
 2. Build settings: root directory `frontend`, build command `npm run build`, output directory `dist`.
 3. Environment variable: `VITE_API_BASE_URL` = `https://api.ferrycode.app`.
-4. After the first build: **Custom domains → Set up**, `ferrycode.app`. Cloudflare adds the DNS record itself.
+4. After the first build: **Custom domains → Set up**, `ferrycode.app`. Cloudflare adds the DNS record itself. If you opened the address before this step, your network may remember "not found" for up to 30 minutes.
 
 Unknown paths such as `/history` are served `index.html` automatically, so React Router works on refresh.
 
